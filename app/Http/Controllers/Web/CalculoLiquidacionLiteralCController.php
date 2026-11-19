@@ -192,6 +192,7 @@ class CalculoLiquidacionLiteralCController extends Controller
             'trabajador_nombre' => $datos['trabajador_nombre'],
             'trabajador_cedula' => $datos['trabajador_cedula'] ?? null,
             'cargo' => $datos['cargo'] ?? null,
+            'motivo' => $datos['motivo'],
             'fecha_ingreso' => $datos['fecha_ingreso'],
             'fecha_egreso' => $datos['fecha_egreso'],
             'tipo_salario' => $datos['tipo_salario'],

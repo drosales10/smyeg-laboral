@@ -58,6 +58,7 @@
 						<th class="text-left px-3 py-2">Trabajador</th>
 						<th class="text-left px-3 py-2">Patrono</th>
 						<th class="text-center px-3 py-2">Egreso</th>
+						<th class="text-left px-3 py-2">Motivo</th>
 						<th class="text-right px-3 py-2">Neto</th>
 						<th class="text-left px-3 py-2">Creado</th>
 						<th class="text-right px-3 py-2">Acciones</th>
@@ -72,6 +73,7 @@
 							</td>
 							<td class="px-3 py-2">{{ $calculo->patrono_nombre }}</td>
 							<td class="px-3 py-2 text-center">{{ $calculo->fecha_egreso->format('d/m/Y') }}</td>
+							<td class="px-3 py-2 text-xs">{{ $calculo->labelMotivo() }}</td>
 							<td class="px-3 py-2 text-right font-medium">{{ $calculo->labelMoneda() }} {{ formato_monto((float) $calculo->neto) }}</td>
 							<td class="px-3 py-2 text-xs text-gray-500">
 								{{ $calculo->creador?->name ?? '—' }}<br>

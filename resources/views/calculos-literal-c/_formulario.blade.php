@@ -53,6 +53,16 @@
 				@error('fecha_egreso') <p class="text-xs text-red-500 mt-0.5">{{ $message }}</p> @enderror
 			</div>
 			<div>
+				<label class="block text-xs font-medium text-gray-600 mb-0.5">Motivo de terminación *</label>
+				<select name="motivo" required class="w-full border border-gray-300 px-2 py-1.5 text-sm bg-white">
+					<option value="">Seleccione un motivo</option>
+					@foreach (\App\Models\CalculoLiquidacionLiteralC::motivos() as $value => $label)
+						<option value="{{ $value }}" {{ $valor('motivo') === $value ? 'selected' : '' }}>{{ $label }}</option>
+					@endforeach
+				</select>
+				@error('motivo') <p class="text-xs text-red-500 mt-0.5">{{ $message }}</p> @enderror
+			</div>
+			<div>
 				<label class="block text-xs font-medium text-gray-600 mb-0.5">Tipo de salario *</label>
 				<select name="tipo_salario" class="w-full border border-gray-300 px-2 py-1.5 text-sm bg-white">
 					@foreach (\App\Models\CalculoLiquidacionLiteralC::tiposSalario() as $value => $label)

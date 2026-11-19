@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Models\CalculoLiquidacionLiteralC;
+use App\Models\Liquidacion;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,7 @@ class CalculoLiquidacionLiteralCRequest extends FormRequest
             'trabajador_nombre' => ['required', 'string', 'max:255'],
             'trabajador_cedula' => ['nullable', 'string', 'max:20'],
             'cargo' => ['nullable', 'string', 'max:255'],
+            'motivo' => ['required', Rule::in(Liquidacion::MOTIVOS)],
             'fecha_ingreso' => ['required', 'date'],
             'fecha_egreso' => ['required', 'date', 'after_or_equal:fecha_ingreso'],
             'tipo_salario' => ['required', Rule::in(array_keys(CalculoLiquidacionLiteralC::tiposSalario()))],

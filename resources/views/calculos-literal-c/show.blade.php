@@ -39,6 +39,7 @@
 			<div><span class="text-gray-500">Cargo:</span> {{ $calculo->cargo ?: '—' }}</div>
 			<div><span class="text-gray-500">Ingreso:</span> {{ $calculo->fecha_ingreso->format('d/m/Y') }}</div>
 			<div><span class="text-gray-500">Egreso:</span> {{ $calculo->fecha_egreso->format('d/m/Y') }}</div>
+			<div><span class="text-gray-500">Motivo de terminación:</span> {{ $calculo->labelMotivo() }}</div>
 			<div><span class="text-gray-500">Tipo de salario:</span> {{ $calculo->labelTipoSalario() }}</div>
 			<div><span class="text-gray-500">Salario:</span> {{ $calculo->labelMoneda() }} {{ formato_monto((float) $calculo->salario) }}</div>
 			<div><span class="text-gray-500">Días de utilidades:</span> {{ $calculo->dias_utilidades }}</div>

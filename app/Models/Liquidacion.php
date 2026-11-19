@@ -138,9 +138,10 @@ class Liquidacion extends Model
             ->orderBy('orden');
     }
 
-    public function labelMotivo(): string
+    /** @return array<string, string> */
+    public static function motivos(): array
     {
-        return match ($this->motivo) {
+        return [
             'despido_justificado' => 'Despido justificado',
             'despido_no_justificado' => 'Despido no justificado convenido',
             'retiro_voluntario' => 'Retiro voluntario',
@@ -148,8 +149,12 @@ class Liquidacion extends Model
             'voluntad_comun' => 'Voluntad común de las partes',
             'causa_ajena' => 'Causa ajena a la voluntad de las partes',
             'conclusion_contrato' => 'Conclusión de contrato',
-            default => 'Otro',
-        };
+        ];
+    }
+
+    public function labelMotivo(): string
+    {
+        return self::motivos()[$this->motivo] ?? 'Otro';
     }
 
     public function labelEstatus(): string

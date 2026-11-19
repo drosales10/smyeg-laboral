@@ -29,6 +29,7 @@ class CalculoLiquidacionLiteralC extends Model
         'trabajador_nombre',
         'trabajador_cedula',
         'cargo',
+        'motivo',
         'fecha_ingreso',
         'fecha_egreso',
         'tipo_salario',
@@ -84,6 +85,17 @@ class CalculoLiquidacionLiteralC extends Model
             self::TIPO_QUINCENAL => 'Quincenal',
             self::TIPO_DIARIO => 'Diario',
         ];
+    }
+
+    /** @return array<string, string> */
+    public static function motivos(): array
+    {
+        return Liquidacion::motivos();
+    }
+
+    public function labelMotivo(): string
+    {
+        return self::motivos()[$this->motivo] ?? '—';
     }
 
     /** @return array<string, string> */

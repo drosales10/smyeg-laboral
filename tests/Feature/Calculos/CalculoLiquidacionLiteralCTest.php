@@ -104,7 +104,8 @@ class CalculoLiquidacionLiteralCTest extends TestCase
         $this->actingAs($usuario)
             ->get(route('calculos-literal-c.show', $calculo))
             ->assertOk()
-            ->assertSee('Liquidación rápida Art. 142.c');
+            ->assertSee('Liquidación rápida Art. 142.c')
+            ->assertSee('Retiro voluntario');
 
         $this->actingAs($usuario)
             ->get(route('calculos-literal-c.pdf', $calculo))
@@ -262,6 +263,7 @@ class CalculoLiquidacionLiteralCTest extends TestCase
             'trabajador_nombre' => 'Trabajador independiente',
             'trabajador_cedula' => 'V-12345678',
             'cargo' => 'Analista',
+            'motivo' => 'retiro_voluntario',
             'fecha_ingreso' => '2021-01-15',
             'fecha_egreso' => '2026-07-15',
             'tipo_salario' => CalculoLiquidacionLiteralC::TIPO_MENSUAL,
