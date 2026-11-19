@@ -96,12 +96,35 @@ class CrearPatrono extends Component
         });
 
         $this->dispatch('patrono-creado');
+        $this->limpiarFormulario();
         $this->exito = 'Patrono creado correctamente.';
+        $this->guardando = false;
+    }
+
+    /** Vuelve al formulario vacío desde la pantalla de éxito. */
+    public function registrarOtro(): void
+    {
+        Gate::authorize('administrar');
+
+        $this->exito = null;
+        $this->resetValidation();
+        $this->limpiarFormulario();
+    }
+
+    private function limpiarFormulario(): void
+    {
         $this->reset(['rif', 'razon_social', 'nombre_comercial', 'registro_mercantil',
             'direccion_fiscal', 'representante_legal', 'telefono', 'correo',
             'descuenta_ivss', 'descuenta_paro_fijo', 'descuenta_faov', 'descuenta_inces',
-            'mostrar_equivalencia_usd', 'deposito_liquidacion_trimestre']);
-        $this->guardando = false;
+            'mostrar_equivalencia_usd', 'deposito_liquidacion_trimestre',
+            'deposito_tipo', 'anticipos_max_anio', 'anticipos_pct_contabilidad',
+            'anticipos_pct_fideicomiso', 'anticipos_pct_fondo']);
+        $this->deposito_tipo = 'contabilidad';
+        $this->deposito_liquidacion_trimestre = 'completo';
+        $this->anticipos_max_anio = 2;
+        $this->anticipos_pct_contabilidad = 100;
+        $this->anticipos_pct_fideicomiso = 75;
+        $this->anticipos_pct_fondo = 75;
     }
 
     protected function rules(): array

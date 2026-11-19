@@ -107,7 +107,23 @@ class CrearEmpleado extends Component
         });
 
         $this->dispatch('empleado-creado');
+        $this->limpiarFormulario();
         $this->exito = 'Empleado creado correctamente.';
+        $this->guardando = false;
+    }
+
+    /** Vuelve al formulario vacío desde la pantalla de éxito. */
+    public function registrarOtro(): void
+    {
+        Gate::authorize('gestionar');
+
+        $this->exito = null;
+        $this->resetValidation();
+        $this->limpiarFormulario();
+    }
+
+    private function limpiarFormulario(): void
+    {
         $this->reset(['nombres', 'apellidos', 'cedula', 'fecha_nacimiento',
             'genero', 'telefono', 'correo', 'direccion', 'cargo', 'departamento',
             'tipo_contrato', 'tipo_salario', 'jornada_laboral', 'salario_base', 'moneda',
@@ -117,7 +133,6 @@ class CrearEmpleado extends Component
         $this->moneda = 'BS';
         $this->estatus = 'Activo';
         $this->fecha_ingreso = date('Y-m-d');
-        $this->guardando = false;
     }
 
     protected function rules(): array

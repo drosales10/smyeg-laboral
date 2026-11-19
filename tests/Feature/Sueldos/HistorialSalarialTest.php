@@ -65,6 +65,30 @@ class HistorialSalarialTest extends TestCase
         $this->assertEqualsWithDelta(500.0, (float) $cambio->monto, 0.01);
     }
 
+    public function test_registrar_otro_empleado_limpia_el_formulario_y_el_mensaje_de_exito(): void
+    {
+        $patrono = $this->crearPatrono('J-50000004-1', 'Patrono A');
+        $usuario = $this->crearUsuario(RolUsuario::Administrador, [$patrono]);
+        session(['patrono_id' => $patrono->id]);
+
+        Livewire::actingAs($usuario)
+            ->test(CrearEmpleado::class)
+            ->set('nombres', 'Otro')
+            ->set('apellidos', 'Empleado')
+            ->set('cedula', 'V-50000004')
+            ->set('fecha_ingreso', '2025-03-01')
+            ->set('salario_base', '500')
+            ->set('moneda', 'USD')
+            ->call('guardar')
+            ->assertSet('exito', 'Empleado creado correctamente.')
+            ->call('registrarOtro')
+            ->assertSet('exito', null)
+            ->assertSet('nombres', '')
+            ->assertSet('apellidos', '')
+            ->assertSet('cedula', '')
+            ->assertSet('fecha_ingreso', date('Y-m-d'));
+    }
+
     public function test_editar_el_salario_desde_la_ficha_registra_el_cambio_con_la_vigencia(): void
     {
         $patrono = $this->crearPatrono('J-50000003-1', 'Patrono A');

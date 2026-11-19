@@ -6,7 +6,7 @@
                 <a href="{{ route('patronos.index') }}" class="inline-block px-4 py-2 text-sm bg-green-600 text-white hover:bg-green-700">
                     Volver al listado
                 </a>
-                <button wire:click="$refresh" class="inline-block px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 ml-2">
+                <button wire:click="registrarOtro" class="inline-block px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 ml-2">
                     Registrar otro patrono
                 </button>
             </div>
