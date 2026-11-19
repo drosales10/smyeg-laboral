@@ -134,7 +134,11 @@ class DiasFeriadosService
             return 0;
         }
 
-        return Feriado::insert($filas) ? count($filas) : 0;
+        // insertOrIgnore evita el error de clave duplicada si dos peticiones
+        // regeneran el mismo año de forma concurrente.
+        Feriado::insertOrIgnore($filas);
+
+        return count($filas);
     }
 
     /**
