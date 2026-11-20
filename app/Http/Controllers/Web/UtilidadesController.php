@@ -166,6 +166,28 @@ class UtilidadesController extends Controller
             ->with('success', 'Bonificación aprobada.');
     }
 
+    /** Anula la aprobación y devuelve la bonificación a cálculo pendiente. */
+    public function anular(int $id): RedirectResponse
+    {
+        Gate::authorize('aprobar');
+
+        $bonificacion = $this->bonificacionDePatrono($id);
+
+        if ($bonificacion->estatus !== 'aprobado') {
+            return redirect()->route('utilidades.index', ['anio' => $bonificacion->anio])
+                ->with('error', 'La bonificación no está aprobada.');
+        }
+
+        $bonificacion->update([
+            'estatus' => 'calculado',
+            'fecha_aprobacion' => null,
+            'fecha_emision' => null,
+        ]);
+
+        return redirect()->route('utilidades.index', ['anio' => $bonificacion->anio])
+            ->with('success', 'Aprobación anulada. La bonificación vuelve a estado pendiente.');
+    }
+
     /**
      * Aprueba en bloque las bonificaciones pendientes del patrono,
      * respetando el filtro de año activo en el listado.

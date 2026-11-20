@@ -139,6 +139,7 @@ Route::middleware('auth')->group(function () {
         Route::post('aprobar-todas', [UtilidadesController::class, 'aprobarTodas'])->name('aprobar-todas');
         Route::post('{id}/recalcular', [UtilidadesController::class, 'recalcular'])->name('recalcular');
         Route::post('{id}/aprobar', [UtilidadesController::class, 'aprobar'])->name('aprobar');
+        Route::post('{id}/anular', [UtilidadesController::class, 'anular'])->name('anular');
         Route::get('{id}', [UtilidadesController::class, 'show'])->name('show');
         Route::get('{id}/pdf', [UtilidadesController::class, 'pdf'])->name('pdf');
         Route::delete('{id}', [UtilidadesController::class, 'destroy'])->name('destroy');

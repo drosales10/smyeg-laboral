@@ -55,8 +55,19 @@
 		<div class="text-right text-xs text-gray-400 mb-3">{{ $moneda['equivalente'] }}</div>
 	@endif
 
-	<div class="flex justify-end gap-2">
-		<a href="{{ route('utilidades.pdf', $bonificacion->id) }}" target="_blank" rel="noopener" class="px-3 py-1.5 text-sm bg-blue-600 text-white hover:bg-blue-700">Descargar PDF</a>
+	<div class="flex flex-wrap justify-end gap-2">
+		@can('aprobar')
+			@if ($bonificacion->estatus === 'aprobado')
+				<form action="{{ route('utilidades.anular', $bonificacion->id) }}" method="POST"
+					onsubmit="return confirm('¿Anular la aprobación de esta bonificación? Volverá a estado pendiente y podrá recalcularse.')">
+					@csrf
+					<button class="px-3 py-1.5 text-sm border border-red-300 text-red-600 hover:bg-red-50">Anular cálculo</button>
+				</form>
+			@endif
+		@endcan
+		@if ($bonificacion->estatus === 'aprobado')
+			<a href="{{ route('utilidades.pdf', $bonificacion->id) }}" target="_blank" rel="noopener" class="px-3 py-1.5 text-sm bg-blue-600 text-white hover:bg-blue-700">Descargar PDF</a>
+		@endif
 	</div>
 
 	@include('partials.auditoria', ['registro' => $bonificacion])

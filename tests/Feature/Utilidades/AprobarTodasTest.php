@@ -56,6 +56,33 @@ class AprobarTodasTest extends TestCase
         $this->assertSame('calculado', $pendiente2025->fresh()->estatus);
     }
 
+    public function test_anula_una_bonificacion_aprobada_y_la_devuelve_a_pendiente(): void
+    {
+        $patrono = $this->crearPatrono('J-50505058-8', 'Patrono anulación');
+        $bonificacion = $this->crearBonificacion(
+            $patrono,
+            $this->crearEmpleado($patrono, 'V-50505058', 'Anulado'),
+            2026
+        );
+        $bonificacion->update([
+            'estatus' => 'aprobado',
+            'fecha_aprobacion' => '2026-11-19',
+            'fecha_emision' => '2026-11-19',
+        ]);
+
+        $this->actingAs(User::factory()->administrador()->create())
+            ->withSession(['patrono_id' => $patrono->id])
+            ->post(route('utilidades.anular', $bonificacion))
+            ->assertRedirect(route('utilidades.index', ['anio' => 2026]))
+            ->assertSessionHas('success');
+
+        $bonificacion->refresh();
+
+        $this->assertSame('calculado', $bonificacion->estatus);
+        $this->assertNull($bonificacion->fecha_aprobacion);
+        $this->assertNull($bonificacion->fecha_emision);
+    }
+
     public function test_el_listado_ordena_por_nombres_y_apellidos(): void
     {
         $patrono = $this->crearPatrono('J-50505059-9', 'Patrono orden');
