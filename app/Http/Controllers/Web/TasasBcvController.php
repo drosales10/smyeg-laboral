@@ -61,25 +61,38 @@ class TasasBcvController extends Controller
     public function importar(Request $request): RedirectResponse
     {
         $validator = Validator::make($request->all(), [
-            'archivo' => ['required', 'file', 'mimes:xls,xlsx'],
+            'archivos' => ['required', 'array', 'min:1'],
+            'archivos.*' => ['required', 'file', 'mimes:xls,xlsx'],
         ]);
 
         if ($validator->fails()) {
             return back()->withErrors($validator)
-                ->with('error', 'Debe cargar un archivo Excel (.xls o .xlsx).');
+                ->with('error', 'Debe cargar al menos un archivo Excel (.xls o .xlsx).');
         }
 
-        try {
-            $resultado = $this->service->importarExcel($request->file('archivo')->getRealPath());
-        } catch (\Throwable $e) {
-            return back()->with('error', 'No se pudo procesar el archivo: '.$e->getMessage());
+        $archivos = $request->file('archivos', []);
+        $procesadas = 0;
+        $insertadas = 0;
+        $errores = [];
+
+        foreach ($archivos as $archivo) {
+            try {
+                $resultado = $this->service->importarExcel($archivo->getRealPath());
+                $procesadas += $resultado['procesadas'];
+                $insertadas += $resultado['insertadas'];
+
+                foreach ($resultado['errores'] as $error) {
+                    $errores[] = $archivo->getClientOriginalName().': '.$error;
+                }
+            } catch (\Throwable $e) {
+                $errores[] = $archivo->getClientOriginalName().': '.$e->getMessage();
+            }
         }
 
-        $errores = $resultado['errores'];
-
-        $mensaje = "Archivo procesado: {$resultado['insertadas']} tasa(s) importada(s) de {$resultado['procesadas']} hoja(s).";
+        $mensaje = count($archivos).' archivo(s) procesado(s): '
+            ."{$insertadas} tasa(s) importada(s) de {$procesadas} hoja(s).";
         if (count($errores) > 0) {
-            $mensaje .= ' '.count($errores).' hoja(s) omitida(s): '.implode(' | ', array_slice($errores, 0, 5));
+            $mensaje .= ' '.count($errores).' hoja(s)/archivo(s) omitido(s): '.implode(' | ', array_slice($errores, 0, 5));
 
             return redirect()->route('tasas.index')->with('info', $mensaje);
         }

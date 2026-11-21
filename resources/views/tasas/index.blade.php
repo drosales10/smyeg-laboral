@@ -39,8 +39,9 @@
 					El archivo del BCV trae una hoja por día (nombre DDMMYYYY) y la tasa USD de venta en la
 					columna G de la fila de la moneda.
 				</p>
-				<input type="file" name="archivo" accept=".xls,.xlsx" required
+				<input type="file" name="archivos[]" accept=".xls,.xlsx" multiple required
 					class="block w-full text-sm border border-gray-300 px-2 py-1.5">
+				<p class="text-[11px] text-gray-500">Puede seleccionar varios archivos a la vez.</p>
 				<button class="px-3 py-1.5 text-sm bg-green-600 text-white hover:bg-green-700">⬆ Importar por lotes</button>
 			</form>
 		</div>
