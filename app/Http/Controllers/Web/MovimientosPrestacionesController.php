@@ -229,7 +229,7 @@ class MovimientosPrestacionesController extends Controller
     {
         abort_if((int) $movimiento->patrono_id !== (int) session('patrono_id'), 404);
 
-        $movimiento->load(['empleado', 'intereses']);
+        $movimiento->load(['empleado', 'intereses', 'abonos']);
 
         return view('movimientos-prestaciones.show', compact('movimiento'));
     }
@@ -284,10 +284,21 @@ class MovimientosPrestacionesController extends Controller
         }
 
         $validated = $request->validate([
-            'monto' => ['required', 'numeric', 'min:0.01'],
+            'fecha' => ['nullable', 'date'],
+            'monto' => ['required', 'numeric', 'min:0.01', 'max:'.(float) $movimiento->saldo],
+            'concepto' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $this->service->pagarPrestamo($movimiento, (float) $validated['monto']);
+        try {
+            $this->service->pagarPrestamo(
+                $movimiento,
+                (float) $validated['monto'],
+                ! empty($validated['fecha']) ? Carbon::parse($validated['fecha']) : null,
+                $validated['concepto'] ?? null,
+            );
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        }
 
         return back()->with('success', 'Abono registrado correctamente.');
     }

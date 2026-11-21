@@ -104,6 +104,48 @@ class MovimientosPrestacionesTest extends TestCase
             ->assertViewHas('movimientos', fn ($movimientos) => (float) $movimientos->first()->monto === 100.0);
     }
 
+    public function test_registra_y_muestra_los_abonos_de_un_prestamo(): void
+    {
+        [$patrono, $empleado] = $this->crearPatronoEmpleado();
+        $prestamo = MovimientoPrestaciones::create([
+            'patrono_id' => $patrono->id,
+            'empleado_id' => $empleado->id,
+            'tipo' => MovimientoPrestaciones::TIPO_PRESTAMO,
+            'fecha' => '2026-11-01',
+            'monto' => 100,
+            'moneda' => 'USD',
+            'saldo' => 100,
+            'estatus' => 'activo',
+        ]);
+        $usuario = User::factory()->administrador()->create();
+
+        $this->actingAs($usuario)
+            ->withSession(['patrono_id' => $patrono->id])
+            ->post(route('movimientos-prestaciones.abonar', $prestamo), [
+                'fecha' => '2026-11-20',
+                'monto' => '30.00',
+                'concepto' => 'Abono parcial',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('movimiento_prestaciones_abonos', [
+            'movimiento_prestacion_id' => $prestamo->id,
+            'fecha' => '2026-11-20',
+            'monto' => 30.00,
+            'saldo_anterior' => 100.00,
+            'saldo_nuevo' => 70.00,
+        ]);
+        $this->assertEqualsWithDelta(70.0, (float) $prestamo->fresh()->saldo, 0.01);
+
+        $this->actingAs($usuario)
+            ->withSession(['patrono_id' => $patrono->id])
+            ->get(route('movimientos-prestaciones.show', $prestamo))
+            ->assertOk()
+            ->assertSee('Abonos a préstamo')
+            ->assertSee('Abono parcial')
+            ->assertSee('30,00');
+    }
+
     public function test_permite_ordenar_por_trabajador(): void
     {
         [$patrono, $ana] = $this->crearPatronoEmpleado();

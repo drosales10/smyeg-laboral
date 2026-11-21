@@ -112,9 +112,19 @@
 			<h2 class="text-sm font-semibold text-gray-700 mb-3">Abonar a préstamo</h2>
 			<form method="POST" action="{{ route('movimientos-prestaciones.abonar', $movimiento) }}" class="space-y-3">
 				@csrf
+				<div class="grid grid-cols-2 gap-3">
+					<div>
+						<label class="block text-xs font-medium text-gray-600 mb-0.5">Fecha</label>
+						<input type="date" name="fecha" value="{{ now()->format('Y-m-d') }}" required class="w-full border border-gray-300 px-2 py-1.5 text-sm">
+					</div>
+					<div>
+						<label class="block text-xs font-medium text-gray-600 mb-0.5">Monto del abono</label>
+						<input type="number" name="monto" step="0.01" min="0.01" max="{{ $movimiento->saldo }}" required class="w-full border border-gray-300 px-2 py-1.5 text-sm">
+					</div>
+				</div>
 				<div>
-					<label class="block text-xs font-medium text-gray-600 mb-0.5">Monto del abono</label>
-					<input type="number" name="monto" step="0.01" min="0.01" max="{{ $movimiento->saldo }}" required class="w-full border border-gray-300 px-2 py-1.5 text-sm">
+					<label class="block text-xs font-medium text-gray-600 mb-0.5">Concepto <span class="text-gray-400">(opcional)</span></label>
+					<input type="text" name="concepto" class="w-full border border-gray-300 px-2 py-1.5 text-sm">
 				</div>
 				<button class="px-3 py-1.5 text-sm bg-green-600 text-white hover:bg-green-700">Registrar abono</button>
 			</form>
@@ -123,6 +133,37 @@
 	@endif
 
 	@if (! $movimiento->esAnticipo())
+	{{-- Abonos registrados --}}
+	<div class="bg-white border border-gray-200 overflow-x-auto mb-4">
+		<div class="px-3 py-2 border-b border-gray-100">
+			<h2 class="text-sm font-semibold text-gray-700">Abonos a préstamo</h2>
+		</div>
+		<table class="w-full text-sm">
+			<thead class="bg-gray-50 text-gray-600 text-xs uppercase">
+				<tr>
+					<th class="text-left px-3 py-2">Fecha</th>
+					<th class="text-right px-3 py-2">Monto</th>
+					<th class="text-right px-3 py-2">Saldo anterior</th>
+					<th class="text-right px-3 py-2">Saldo nuevo</th>
+					<th class="text-left px-3 py-2">Concepto</th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-gray-100">
+				@forelse ($movimiento->abonos as $abono)
+					<tr>
+						<td class="px-3 py-2">{{ $abono->fecha->format('d/m/Y') }}</td>
+						<td class="px-3 py-2 text-right font-medium">{{ $abono->moneda }} {{ formato_monto((float) $abono->monto) }}</td>
+						<td class="px-3 py-2 text-right">{{ formato_monto((float) $abono->saldo_anterior) }}</td>
+						<td class="px-3 py-2 text-right">{{ formato_monto((float) $abono->saldo_nuevo) }}</td>
+						<td class="px-3 py-2">{{ $abono->concepto ?? '—' }}</td>
+					</tr>
+				@empty
+					<tr><td colspan="5" class="px-3 py-6 text-center text-gray-400">No hay abonos registrados.</td></tr>
+				@endforelse
+			</tbody>
+		</table>
+	</div>
+
 	{{-- Intereses registrados --}}
 	<div class="bg-white border border-gray-200 overflow-x-auto mb-4">
 		<table class="w-full text-sm">

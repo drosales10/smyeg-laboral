@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Empleado;
+use App\Models\MovimientoPrestacionAbono;
 use App\Models\MovimientoPrestaciones;
 use App\Models\Patrono;
 use Carbon\Carbon;
@@ -257,15 +258,39 @@ class MovimientosPrestacionesService
     /**
      * Paga un préstamo: reduce el saldo hasta cero y lo marca pagado.
      */
-    public function pagarPrestamo(MovimientoPrestaciones $movimiento, ?float $monto = null): void
-    {
-        $pago = $monto ?? (float) $movimiento->saldo;
-        $nuevoSaldo = max(0, (float) $movimiento->saldo - $pago);
+    public function pagarPrestamo(
+        MovimientoPrestaciones $movimiento,
+        ?float $monto = null,
+        ?CarbonInterface $fecha = null,
+        ?string $concepto = null,
+    ): void {
+        $saldoAnterior = (float) $movimiento->saldo;
+        $pago = $monto ?? $saldoAnterior;
 
-        $movimiento->update([
-            'saldo' => $nuevoSaldo,
-            'estatus' => $nuevoSaldo <= 0 ? 'pagado' : 'activo',
-        ]);
+        if ($pago <= 0 || $pago > $saldoAnterior) {
+            throw ValidationException::withMessages([
+                'monto' => 'El abono debe ser mayor que cero y no superar el saldo pendiente.',
+            ]);
+        }
+
+        $nuevoSaldo = round(max(0, $saldoAnterior - $pago), 2);
+
+        DB::transaction(function () use ($movimiento, $pago, $saldoAnterior, $nuevoSaldo, $fecha, $concepto): void {
+            MovimientoPrestacionAbono::create([
+                'movimiento_prestacion_id' => $movimiento->id,
+                'fecha' => ($fecha ?: now())->toDateString(),
+                'monto' => $pago,
+                'moneda' => $movimiento->moneda,
+                'saldo_anterior' => $saldoAnterior,
+                'saldo_nuevo' => $nuevoSaldo,
+                'concepto' => $concepto,
+            ]);
+
+            $movimiento->update([
+                'saldo' => $nuevoSaldo,
+                'estatus' => $nuevoSaldo <= 0 ? 'pagado' : 'activo',
+            ]);
+        });
     }
 
     /**

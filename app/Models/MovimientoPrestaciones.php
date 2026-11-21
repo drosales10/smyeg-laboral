@@ -102,6 +102,11 @@ class MovimientoPrestaciones extends Model
         return $this->hasMany(MovimientoPrestacionInteres::class, 'movimiento_prestacion_id')->latest('fecha');
     }
 
+    public function abonos(): HasMany
+    {
+        return $this->hasMany(MovimientoPrestacionAbono::class, 'movimiento_prestacion_id')->latest('fecha')->latest('id');
+    }
+
     public function esAnticipo(): bool
     {
         return $this->tipo === self::TIPO_ANTICIPO;
