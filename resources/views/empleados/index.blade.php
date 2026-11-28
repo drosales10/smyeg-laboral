@@ -86,8 +86,17 @@
 			<label class="block text-xs font-medium text-gray-600 mb-1">Buscar</label>
 			<input type="text" name="buscar" placeholder="Buscar por nombre o cédula…" value="{{ request('buscar') }}" class="w-full border border-gray-300 px-2 py-1.5 text-sm">
 		</div>
+		<div>
+			<label class="block text-xs font-medium text-gray-600 mb-1">Estatus</label>
+			<select name="estatus" class="border border-gray-300 px-2 py-1.5 text-sm bg-white">
+				<option value="">Todos</option>
+				<option value="Activo" {{ request('estatus') === 'Activo' ? 'selected' : '' }}>Activos</option>
+				<option value="Inactivo" {{ request('estatus') === 'Inactivo' ? 'selected' : '' }}>Inactivos</option>
+				<option value="Suspendido" {{ request('estatus') === 'Suspendido' ? 'selected' : '' }}>Suspendidos</option>
+			</select>
+		</div>
 		<button type="submit" class="px-3 py-1.5 text-sm border border-gray-300 text-gray-600 hover:bg-gray-50">Filtrar</button>
-		@if (request('buscar'))
+		@if (request()->hasAny(['buscar', 'estatus']))
 			<a href="{{ route('empleados.index') }}" class="px-2 py-1.5 text-sm text-gray-500 hover:text-gray-700">Limpiar</a>
 		@endif
 	</form>

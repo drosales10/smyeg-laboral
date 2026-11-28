@@ -51,6 +51,38 @@ class FiltrosDeListadosTest extends TestCase
             ->assertSee('Filtrar');
     }
 
+    public function test_el_listado_de_empleados_filtra_por_estatus(): void
+    {
+        [$patrono, $activo] = $this->crearPatronoEmpleado();
+
+        Empleado::create([
+            'patrono_id' => $patrono->id,
+            'nombres' => 'Inactivo',
+            'apellidos' => 'Prueba',
+            'cedula' => 'V-30303032',
+            'fecha_ingreso' => '2024-01-15',
+            'tipo_contrato' => 'Indeterminado',
+            'tipo_salario' => 'Fijo',
+            'salario_inicial' => 300,
+            'moneda' => 'USD',
+            'estatus' => 'Inactivo',
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->withSession(['patrono_id' => $patrono->id])
+            ->get(route('empleados.index', ['estatus' => 'Activo']))
+            ->assertOk()
+            ->assertSee($activo->nombre_completo)
+            ->assertDontSee('Inactivo Prueba');
+
+        $this->actingAs(User::factory()->create())
+            ->withSession(['patrono_id' => $patrono->id])
+            ->get(route('empleados.index', ['estatus' => 'Inactivo']))
+            ->assertOk()
+            ->assertSee('Inactivo Prueba')
+            ->assertDontSee($activo->nombre_completo);
+    }
+
     public function test_el_listado_de_vacaciones_presenta_los_filtros_en_un_cuadro(): void
     {
         [$patrono] = $this->crearPatronoEmpleado();

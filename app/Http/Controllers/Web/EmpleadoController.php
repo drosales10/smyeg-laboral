@@ -60,6 +60,10 @@ class EmpleadoController extends Controller
             });
         }
 
+        if (in_array($request->get('estatus'), ['Activo', 'Inactivo', 'Suspendido'], true)) {
+            $query->where('estatus', $request->get('estatus'));
+        }
+
         $empleados = $query->orderBy('nombres')->orderBy('apellidos')->paginate($porPagina);
 
         $tasaDolar = (float) Parametro::get('tasa_dolar', 0.0);
