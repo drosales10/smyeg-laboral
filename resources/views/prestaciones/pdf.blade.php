@@ -113,26 +113,30 @@
 		</tr>
 	</table>
 
+	@php
+		$capitalNeto = $saldoFinalRango - $interesPendiente;
+	@endphp
+
 	<table class="resumen">
 		<tr class="total">
-			<td class="bold">Depósitos trimestrales</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalDepositos) }}</td>
-			<td class="bold">Días adicionales</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalAdicionales) }}</td>
+			<td class="bold">Depósitos trimestrales (+)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalDepositos) }}</td>
+			<td class="bold">Intereses generados (+)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalIntereses) }}</td>
 		</tr>
 		<tr class="total">
-			<td class="bold">Intereses generados</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalIntereses) }}</td>
-			<td class="bold">Anticipos descontados</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalAnticipos) }}</td>
+			<td class="bold">Días adicionales (+)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalAdicionales) }}</td>
+			<td class="bold">Intereses pagados (-)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalInteresesPagados) }}</td>
 		</tr>
 		<tr class="total">
-			<td class="bold">Intereses pagados</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalInteresesPagados) }}</td>
-			<td class="bold">Interés capitalizado</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalInteresesCapitalizados) }}</td>
+			<td class="bold">Intereses capitalizados (+)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalInteresesCapitalizados) }}</td>
+			<td class="bold">Intereses capitalizados (-)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalInteresesCapitalizados) }}</td>
 		</tr>
 		<tr class="total">
-			<td class="bold">Neto del período</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($netoPeriodo) }}</td>
-			<td class="bold">Saldo final del período</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($saldoFinalRango) }}</td>
+			<td class="bold">Anticipos descontados (-)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($totalAnticipos) }}</td>
+			<td class="bold">Intereses pendientes (=)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($interesPendiente) }}</td>
 		</tr>
 		<tr class="total">
-			<td class="bold">Interés pendiente al cierre</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($interesPendiente) }}</td>
-			<td class="bold">Períodos mostrados</td><td class="right">{{ $periodosFiltrados }} de {{ $totalPeriodos }}</td>
+			<td class="bold">Monto capital neto (=)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($capitalNeto) }}</td>
+			<td class="bold">Total neto del período (=)</td><td class="right">{{ $empleado->moneda }} {{ formato_monto($netoPeriodo) }}</td>
 		</tr>
 	</table>
 
