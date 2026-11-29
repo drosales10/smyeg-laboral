@@ -107,6 +107,13 @@ return [
                 'desc' => 'Capital e intereses de prestaciones por trabajador',
             ],
             [
+                'label' => 'Reporte de Utilidades',
+                'icono' => 'utilidades',
+                'ruta' => 'reportes.utilidades.index',
+                'activo' => ['reportes.utilidades'],
+                'desc' => 'Monto de utilidades por trabajador y año',
+            ],
+            [
                 'label' => 'Reporte de Vacaciones',
                 'icono' => 'reportes',
                 'ruta' => 'reportes.vacaciones.index',

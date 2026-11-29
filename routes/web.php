@@ -122,6 +122,8 @@ Route::middleware('auth')->group(function () {
         Route::get('vacaciones', [ReportesController::class, 'vacaciones'])->name('vacaciones.index');
         Route::get('prestaciones', [ReportesController::class, 'prestaciones'])->name('prestaciones.index');
         Route::get('prestaciones/pdf', [ReportesController::class, 'prestacionesPdf'])->name('prestaciones.pdf');
+        Route::get('utilidades', [ReportesController::class, 'utilidades'])->name('utilidades.index');
+        Route::get('utilidades/pdf', [ReportesController::class, 'utilidadesPdf'])->name('utilidades.pdf');
         Route::get('vacaciones/pdf', [ReportesController::class, 'vacacionesPdf'])->name('vacaciones.pdf');
     });
 

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\BonificacionFinAno;
 use App\Models\Patrono;
 use App\Services\PrestacionesSocialesService;
+use App\Services\UtilidadesService;
 use App\Services\VacacionesService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -18,6 +20,7 @@ class ReportesController extends Controller
     public function __construct(
         private VacacionesService $service = new VacacionesService,
         private PrestacionesSocialesService $prestaciones = new PrestacionesSocialesService,
+        private UtilidadesService $utilidades = new UtilidadesService,
     ) {}
 
     private function patronoActual(): Patrono
@@ -172,6 +175,90 @@ class ReportesController extends Controller
             $totales[$moneda]['capital'] += (float) $fila['capital'];
             $totales[$moneda]['intereses'] += (float) $fila['intereses'];
             $totales[$moneda]['saldo'] += (float) $fila['saldo'];
+        }
+
+        return $totales;
+    }
+
+    /** Listado de utilidades por trabajador, filtrado por año. */
+    public function utilidades(Request $request): View
+    {
+        $patrono = $this->patronoActual();
+        $filtros = $this->filtrosUtilidades($request);
+        $porPagina = (int) min(max($request->integer('porPagina', 15), 5), 100);
+
+        $query = $this->consultaUtilidades($patrono, $filtros);
+        $todos = (clone $query)->get();
+        $totales = $this->totalesUtilidades($todos);
+
+        $bonificaciones = $query->paginate($porPagina)->withQueryString();
+        $anios = $this->utilidades->aniosDisponibles((int) $patrono->id);
+
+        return view('reportes.utilidades.index', compact(
+            'patrono', 'bonificaciones', 'totales', 'anios', 'filtros', 'porPagina'
+        ));
+    }
+
+    /** Exporta el reporte de utilidades a PDF. */
+    public function utilidadesPdf(Request $request)
+    {
+        $patrono = $this->patronoActual();
+        $filtros = $this->filtrosUtilidades($request);
+        $bonificaciones = $this->consultaUtilidades($patrono, $filtros)->get();
+        $totales = $this->totalesUtilidades($bonificaciones);
+
+        return Pdf::loadView('reportes.utilidades.pdf', compact(
+            'patrono', 'bonificaciones', 'totales', 'filtros'
+        ))->setPaper('letter', 'landscape')
+            ->download('reporte-utilidades-'.(Str::slug($patrono->razon_social) ?: 'patrono').'.pdf');
+    }
+
+    /** @return array{anio:string, buscar:string, estatus:?string} */
+    private function filtrosUtilidades(Request $request): array
+    {
+        $anio = $request->string('anio')->toString();
+        $anio = $anio === '' || $anio === 'todos' ? 'todos' : (string) max((int) $anio, 2000);
+
+        return [
+            'anio' => $anio,
+            'buscar' => trim((string) $request->get('buscar')),
+            'estatus' => in_array($request->get('estatus'), ['calculado', 'aprobado'], true)
+                ? (string) $request->get('estatus')
+                : null,
+        ];
+    }
+
+    private function consultaUtilidades(Patrono $patrono, array $filtros)
+    {
+        return BonificacionFinAno::with('empleado')
+            ->where('patrono_id', $patrono->id)
+            ->when($filtros['anio'] !== 'todos', fn ($query) => $query->where('anio', (int) $filtros['anio']))
+            ->when($filtros['estatus'] !== null, fn ($query) => $query->where('estatus', $filtros['estatus']))
+            ->when($filtros['buscar'] !== '', function ($query) use ($filtros) {
+                $buscar = $filtros['buscar'];
+                $query->whereHas('empleado', function ($q) use ($buscar) {
+                    $q->where('nombres', 'like', "%{$buscar}%")
+                        ->orWhere('apellidos', 'like', "%{$buscar}%")
+                        ->orWhere('cedula', 'like', "%{$buscar}%");
+                });
+            })
+            ->orderBy('anio', 'desc')
+            ->orderBy('id', 'desc');
+    }
+
+    /** @return array{USD: array{monto:float, neto:float}, BS: array{monto:float, neto:float}} */
+    private function totalesUtilidades(iterable $bonificaciones): array
+    {
+        $totales = [
+            'USD' => ['monto' => 0.0, 'neto' => 0.0],
+            'BS' => ['monto' => 0.0, 'neto' => 0.0],
+        ];
+
+        foreach ($bonificaciones as $b) {
+            $moneda = $b->moneda === 'USD' ? 'USD' : 'BS';
+            $monto = $b->moneda === 'USD' ? (float) $b->bono_usd : (float) $b->bono_bs;
+            $totales[$moneda]['monto'] += $monto;
+            $totales[$moneda]['neto'] += (float) $b->neto;
         }
 
         return $totales;
