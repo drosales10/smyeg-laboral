@@ -43,8 +43,7 @@
 			<td class="bold">Moneda</td><td>{{ $bonificacion->moneda }}</td></tr>
 		<tr><td class="bold">Meses laborados</td><td>{{ $bonificacion->meses_laborados }}</td>
 			<td class="bold">Días a pagar</td><td>{{ $bonificacion->dias_a_pagar }}</td></tr>
-		<tr><td class="bold">Salario diario</td><td>{{ $bonificacion->moneda === 'USD' ? 'USD' : 'Bs.' }} {{ formato_monto((float) ($bonificacion->moneda === 'USD' ? $bonificacion->salario_diario_usd : $bonificacion->salario_diario_bs)) }}</td>
-			<td class="bold">Sueldo Mensual</td><td>{{ $bonificacion->moneda === 'USD' ? 'USD' : 'Bs.' }} {{ formato_monto((float) ($bonificacion->moneda === 'USD' ? $bonificacion->salario_mensual_usd : $bonificacion->salario_mensual_bs)) }}</td></tr>
+		<tr><td class="bold">Salario diario</td><td colspan="3">{{ $bonificacion->moneda === 'USD' ? 'USD' : 'Bs.' }} {{ formato_monto((float) ($bonificacion->moneda === 'USD' ? $bonificacion->salario_diario_usd : $bonificacion->salario_diario_bs)) }}</td></tr>
 	</table>
 
 	<table>
