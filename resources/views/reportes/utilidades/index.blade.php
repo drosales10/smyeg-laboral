@@ -2,7 +2,7 @@
 
 @section('content')
 @php
-	$hayFiltros = $filtros['anio'] !== 'todos' || $filtros['buscar'] !== '' || $filtros['estatus'] !== null;
+	$hayFiltros = $filtros['anio'] !== 'todos' || $filtros['buscar'] !== '' || $filtros['estatus'] !== null || $filtros['moneda'] !== null;
 @endphp
 <div class="p-4 mx-4">
 	<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -33,6 +33,29 @@
 				<option value="">Todos</option>
 				<option value="calculado" {{ $filtros['estatus'] === 'calculado' ? 'selected' : '' }}>Pendiente</option>
 				<option value="aprobado" {{ $filtros['estatus'] === 'aprobado' ? 'selected' : '' }}>Aprobada</option>
+			</select>
+		</div>
+		<div>
+			<label class="block text-xs font-medium text-gray-600 mb-1">Moneda</label>
+			<select name="moneda" class="border border-gray-300 px-2 py-1.5 text-sm bg-white">
+				<option value="">Todas</option>
+				<option value="USD" {{ $filtros['moneda'] === 'USD' ? 'selected' : '' }}>USD</option>
+				<option value="BS" {{ $filtros['moneda'] === 'BS' ? 'selected' : '' }}>Bs.</option>
+			</select>
+		</div>
+		<div>
+			<label class="block text-xs font-medium text-gray-600 mb-1">Ordenar por</label>
+			<select name="orden" class="border border-gray-300 px-2 py-1.5 text-sm bg-white">
+				@foreach ($ordenes as $valor => $etiqueta)
+					<option value="{{ $valor }}" {{ $filtros['orden'] === $valor ? 'selected' : '' }}>{{ $etiqueta }}</option>
+				@endforeach
+			</select>
+		</div>
+		<div>
+			<label class="block text-xs font-medium text-gray-600 mb-1">Dirección</label>
+			<select name="direccion" class="border border-gray-300 px-2 py-1.5 text-sm bg-white">
+				<option value="asc" {{ $filtros['direccion'] === 'asc' ? 'selected' : '' }}>Ascendente</option>
+				<option value="desc" {{ $filtros['direccion'] === 'desc' ? 'selected' : '' }}>Descendente</option>
 			</select>
 		</div>
 		<button class="px-3 py-1.5 text-sm bg-blue-600 text-white hover:bg-blue-700">Filtrar</button>

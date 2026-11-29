@@ -2,7 +2,7 @@
 
 @section('content')
 @php
-	$hayFiltros = $filtros['buscar'] !== '' || $filtros['estatus'] !== null;
+	$hayFiltros = $filtros['buscar'] !== '' || $filtros['estatus'] !== null || $filtros['desde'] !== null || $filtros['hasta'] !== null;
 @endphp
 <div class="p-4 mx-4">
 	<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -25,6 +25,29 @@
 				<option value="Activo" {{ $filtros['estatus'] === 'Activo' ? 'selected' : '' }}>Activos</option>
 				<option value="Inactivo" {{ $filtros['estatus'] === 'Inactivo' ? 'selected' : '' }}>Inactivos</option>
 				<option value="Suspendido" {{ $filtros['estatus'] === 'Suspendido' ? 'selected' : '' }}>Suspendidos</option>
+			</select>
+		</div>
+		<div>
+			<label class="block text-xs font-medium text-gray-600 mb-1">Ingreso desde</label>
+			<input type="date" name="desde" value="{{ $filtros['desde'] ?? '' }}" class="border border-gray-300 px-2 py-1.5 text-sm">
+		</div>
+		<div>
+			<label class="block text-xs font-medium text-gray-600 mb-1">Ingreso hasta</label>
+			<input type="date" name="hasta" value="{{ $filtros['hasta'] ?? '' }}" class="border border-gray-300 px-2 py-1.5 text-sm">
+		</div>
+		<div>
+			<label class="block text-xs font-medium text-gray-600 mb-1">Ordenar por</label>
+			<select name="orden" class="border border-gray-300 px-2 py-1.5 text-sm bg-white">
+				@foreach ($ordenes as $valor => $etiqueta)
+					<option value="{{ $valor }}" {{ $filtros['orden'] === $valor ? 'selected' : '' }}>{{ $etiqueta }}</option>
+				@endforeach
+			</select>
+		</div>
+		<div>
+			<label class="block text-xs font-medium text-gray-600 mb-1">Dirección</label>
+			<select name="direccion" class="border border-gray-300 px-2 py-1.5 text-sm bg-white">
+				<option value="asc" {{ $filtros['direccion'] === 'asc' ? 'selected' : '' }}>Ascendente</option>
+				<option value="desc" {{ $filtros['direccion'] === 'desc' ? 'selected' : '' }}>Descendente</option>
 			</select>
 		</div>
 		<button class="px-3 py-1.5 text-sm bg-blue-600 text-white hover:bg-blue-700">Filtrar</button>

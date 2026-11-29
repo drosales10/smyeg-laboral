@@ -32,6 +32,47 @@ class PrestacionesReporteTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
     }
 
+    public function test_ordena_por_capital_y_filtra_por_fecha_de_ingreso(): void
+    {
+        [$patrono, $empleado] = $this->crearEscenario();
+        $segundo = Empleado::create([
+            'patrono_id' => $patrono->id,
+            'nombres' => 'Segundo',
+            'apellidos' => 'Trabajador',
+            'cedula' => 'V-71717172',
+            'fecha_ingreso' => '2026-01-10',
+            'tipo_contrato' => 'Indeterminado',
+            'tipo_salario' => 'Fijo',
+            'salario_inicial' => 300,
+            'moneda' => 'USD',
+            'estatus' => 'Activo',
+        ]);
+
+        PrestacionSocial::create([
+            'patrono_id' => $patrono->id,
+            'empleado_id' => $segundo->id,
+            'periodo' => '2026-10',
+            'fecha_cierre' => '2026-11-14',
+            'salario_integral_diario' => 10,
+            'moneda' => 'USD',
+            'capital_final' => 2400,
+            'interes_pendiente_final' => 50,
+            'saldo_final' => 2450,
+            'es_proyeccion' => false,
+        ]);
+
+        $this->actingAs(User::factory()->administrador()->create())
+            ->withSession(['patrono_id' => $patrono->id])
+            ->get(route('reportes.prestaciones.index', ['orden' => 'capital', 'direccion' => 'desc']))
+            ->assertViewHas('empleados', fn ($paginador) => $paginador->first()->id === $segundo->id);
+
+        $this->actingAs(User::factory()->administrador()->create())
+            ->withSession(['patrono_id' => $patrono->id])
+            ->get(route('reportes.prestaciones.index', ['desde' => '2026-01-01']))
+            ->assertDontSee($empleado->nombre_completo)
+            ->assertSee($segundo->nombre_completo);
+    }
+
     /** @return array{0:Patrono, 1:Empleado} */
     private function crearEscenario(): array
     {

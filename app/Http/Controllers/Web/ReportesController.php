@@ -6,12 +6,15 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\BonificacionFinAno;
+use App\Models\Empleado;
 use App\Models\Patrono;
 use App\Services\PrestacionesSocialesService;
 use App\Services\UtilidadesService;
 use App\Services\VacacionesService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -107,17 +110,15 @@ class ReportesController extends Controller
         $filtros = $this->filtrosPrestaciones($request);
         $porPagina = (int) min(max($request->integer('porPagina', 15), 5), 100);
 
-        $query = $this->consultaPrestaciones($patrono, $filtros);
-        $todos = (clone $query)->get();
-        $resumenTodos = $this->prestaciones->saldosConCierrePara($todos);
-
-        $empleados = $query->paginate($porPagina)->withQueryString();
+        [$todos, $resumenTodos] = $this->empleadosPrestacionesOrdenados($patrono, $filtros);
+        $empleados = $this->paginarReporte($todos, $porPagina);
         $resumen = $this->prestaciones->saldosConCierrePara($empleados->getCollection());
 
         $totales = $this->totalesPrestaciones($resumenTodos);
+        $ordenes = $this->ordenesPrestaciones();
 
         return view('reportes.prestaciones.index', compact(
-            'patrono', 'empleados', 'resumen', 'totales', 'filtros', 'porPagina'
+            'patrono', 'empleados', 'resumen', 'totales', 'filtros', 'porPagina', 'ordenes'
         ));
     }
 
@@ -127,8 +128,7 @@ class ReportesController extends Controller
         $patrono = $this->patronoActual();
         $filtros = $this->filtrosPrestaciones($request);
 
-        $empleados = $this->consultaPrestaciones($patrono, $filtros)->get();
-        $resumen = $this->prestaciones->saldosConCierrePara($empleados);
+        [$empleados, $resumen] = $this->empleadosPrestacionesOrdenados($patrono, $filtros);
         $totales = $this->totalesPrestaciones($resumen);
 
         return Pdf::loadView('reportes.prestaciones.pdf', compact(
@@ -137,14 +137,36 @@ class ReportesController extends Controller
             ->download('reporte-prestaciones-'.(Str::slug($patrono->razon_social) ?: 'patrono').'.pdf');
     }
 
-    /** @return array{buscar:string, estatus:?string} */
+    /** @return array{buscar:string, estatus:?string, desde:?string, hasta:?string, orden:string, direccion:string} */
     private function filtrosPrestaciones(Request $request): array
     {
+        $orden = in_array($request->get('orden'), array_keys($this->ordenesPrestaciones()), true)
+            ? (string) $request->get('orden')
+            : 'trabajador';
+
         return [
             'buscar' => trim((string) $request->get('buscar')),
             'estatus' => in_array($request->get('estatus'), ['Activo', 'Inactivo', 'Suspendido'], true)
                 ? (string) $request->get('estatus')
                 : null,
+            'desde' => $request->date('desde')?->toDateString(),
+            'hasta' => $request->date('hasta')?->toDateString(),
+            'orden' => $orden,
+            'direccion' => $request->get('direccion') === 'desc' ? 'desc' : 'asc',
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function ordenesPrestaciones(): array
+    {
+        return [
+            'trabajador' => 'Trabajador',
+            'ingreso' => 'Fecha de ingreso',
+            'estatus' => 'Estatus',
+            'cierre' => 'Calculado hasta',
+            'capital' => 'Capital',
+            'intereses' => 'Intereses',
+            'saldo' => 'Total',
         ];
     }
 
@@ -160,8 +182,47 @@ class ReportesController extends Controller
                 });
             })
             ->when($filtros['estatus'] !== null, fn ($query) => $query->where('estatus', $filtros['estatus']))
-            ->orderBy('nombres')
-            ->orderBy('apellidos');
+            ->when($filtros['desde'] !== null, fn ($query) => $query->whereDate('fecha_ingreso', '>=', $filtros['desde']))
+            ->when($filtros['hasta'] !== null, fn ($query) => $query->whereDate('fecha_ingreso', '<=', $filtros['hasta']));
+    }
+
+    /**
+     * @return array{0:Collection<int, Empleado>, 1:array<int, array>}
+     */
+    private function empleadosPrestacionesOrdenados(Patrono $patrono, array $filtros): array
+    {
+        $empleados = $this->consultaPrestaciones($patrono, $filtros)->get();
+        $resumen = $this->prestaciones->saldosConCierrePara($empleados);
+        $descendente = $filtros['direccion'] === 'desc';
+
+        $empleados = $empleados->sortBy(function (Empleado $empleado) use ($filtros, $resumen) {
+            $fila = $resumen[$empleado->id] ?? [];
+
+            return match ($filtros['orden']) {
+                'ingreso' => $empleado->fecha_ingreso?->timestamp ?? 0,
+                'estatus' => (string) $empleado->estatus,
+                'cierre' => $fila['cierre']?->timestamp ?? 0,
+                'capital' => (float) ($fila['capital'] ?? 0),
+                'intereses' => (float) ($fila['intereses'] ?? 0),
+                'saldo' => (float) ($fila['saldo'] ?? 0),
+                default => Str::lower($empleado->nombre_completo),
+            };
+        }, SORT_REGULAR, $descendente)->values();
+
+        return [$empleados, $resumen];
+    }
+
+    private function paginarReporte(Collection $items, int $porPagina): LengthAwarePaginator
+    {
+        $pagina = LengthAwarePaginator::resolveCurrentPage();
+
+        return new LengthAwarePaginator(
+            $items->forPage($pagina, $porPagina)->values(),
+            $items->count(),
+            $porPagina,
+            $pagina,
+            ['path' => request()->url(), 'query' => request()->except('page')]
+        );
     }
 
     /** @return array<string, array{capital:float, intereses:float, saldo:float}> */
@@ -187,15 +248,14 @@ class ReportesController extends Controller
         $filtros = $this->filtrosUtilidades($request);
         $porPagina = (int) min(max($request->integer('porPagina', 15), 5), 100);
 
-        $query = $this->consultaUtilidades($patrono, $filtros);
-        $todos = (clone $query)->get();
-        $totales = $this->totalesUtilidades($todos);
-
-        $bonificaciones = $query->paginate($porPagina)->withQueryString();
+        $todas = $this->utilidadesOrdenadas($patrono, $filtros);
+        $bonificaciones = $this->paginarReporte($todas, $porPagina);
+        $totales = $this->totalesUtilidades($todas);
         $anios = $this->utilidades->aniosDisponibles((int) $patrono->id);
+        $ordenes = $this->ordenesUtilidades();
 
         return view('reportes.utilidades.index', compact(
-            'patrono', 'bonificaciones', 'totales', 'anios', 'filtros', 'porPagina'
+            'patrono', 'bonificaciones', 'totales', 'anios', 'filtros', 'porPagina', 'ordenes'
         ));
     }
 
@@ -204,7 +264,7 @@ class ReportesController extends Controller
     {
         $patrono = $this->patronoActual();
         $filtros = $this->filtrosUtilidades($request);
-        $bonificaciones = $this->consultaUtilidades($patrono, $filtros)->get();
+        $bonificaciones = $this->utilidadesOrdenadas($patrono, $filtros);
         $totales = $this->totalesUtilidades($bonificaciones);
 
         return Pdf::loadView('reportes.utilidades.pdf', compact(
@@ -213,7 +273,7 @@ class ReportesController extends Controller
             ->download('reporte-utilidades-'.(Str::slug($patrono->razon_social) ?: 'patrono').'.pdf');
     }
 
-    /** @return array{anio:string, buscar:string, estatus:?string} */
+    /** @return array{anio:string, buscar:string, estatus:?string, moneda:?string, orden:string, direccion:string} */
     private function filtrosUtilidades(Request $request): array
     {
         $anio = $request->string('anio')->toString();
@@ -225,6 +285,27 @@ class ReportesController extends Controller
             'estatus' => in_array($request->get('estatus'), ['calculado', 'aprobado'], true)
                 ? (string) $request->get('estatus')
                 : null,
+            'moneda' => in_array($request->get('moneda'), ['USD', 'BS'], true)
+                ? (string) $request->get('moneda')
+                : null,
+            'orden' => in_array($request->get('orden'), array_keys($this->ordenesUtilidades()), true)
+                ? (string) $request->get('orden')
+                : 'trabajador',
+            'direccion' => $request->get('direccion') === 'desc' ? 'desc' : 'asc',
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function ordenesUtilidades(): array
+    {
+        return [
+            'trabajador' => 'Trabajador',
+            'anio' => 'Año',
+            'meses' => 'Meses',
+            'dias' => 'Días',
+            'monto' => 'Monto utilidades',
+            'neto' => 'Neto',
+            'estatus' => 'Estatus',
         ];
     }
 
@@ -234,6 +315,7 @@ class ReportesController extends Controller
             ->where('patrono_id', $patrono->id)
             ->when($filtros['anio'] !== 'todos', fn ($query) => $query->where('anio', (int) $filtros['anio']))
             ->when($filtros['estatus'] !== null, fn ($query) => $query->where('estatus', $filtros['estatus']))
+            ->when($filtros['moneda'] !== null, fn ($query) => $query->where('moneda', $filtros['moneda']))
             ->when($filtros['buscar'] !== '', function ($query) use ($filtros) {
                 $buscar = $filtros['buscar'];
                 $query->whereHas('empleado', function ($q) use ($buscar) {
@@ -241,9 +323,28 @@ class ReportesController extends Controller
                         ->orWhere('apellidos', 'like', "%{$buscar}%")
                         ->orWhere('cedula', 'like', "%{$buscar}%");
                 });
-            })
-            ->orderBy('anio', 'desc')
-            ->orderBy('id', 'desc');
+            });
+    }
+
+    /** @return Collection<int, BonificacionFinAno> */
+    private function utilidadesOrdenadas(Patrono $patrono, array $filtros): Collection
+    {
+        $bonificaciones = $this->consultaUtilidades($patrono, $filtros)->get();
+        $descendente = $filtros['direccion'] === 'desc';
+
+        return $bonificaciones->sortBy(function (BonificacionFinAno $b) use ($filtros) {
+            $monto = $b->moneda === 'USD' ? (float) $b->bono_usd : (float) $b->bono_bs;
+
+            return match ($filtros['orden']) {
+                'anio' => (int) $b->anio,
+                'meses' => (float) $b->meses_laborados,
+                'dias' => (float) $b->dias_a_pagar,
+                'monto' => $monto,
+                'neto' => (float) $b->neto,
+                'estatus' => (string) $b->estatus,
+                default => Str::lower($b->empleado?->nombre_completo ?? ''),
+            };
+        }, SORT_REGULAR, $descendente)->values();
     }
 
     /** @return array{USD: array{monto:float, neto:float}, BS: array{monto:float, neto:float}} */
