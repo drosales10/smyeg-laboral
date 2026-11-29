@@ -6,15 +6,18 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Patrono;
+use App\Services\PrestacionesSocialesService;
 use App\Services\VacacionesService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ReportesController extends Controller
 {
     public function __construct(
         private VacacionesService $service = new VacacionesService,
+        private PrestacionesSocialesService $prestaciones = new PrestacionesSocialesService,
     ) {}
 
     private function patronoActual(): Patrono
@@ -92,5 +95,85 @@ class ReportesController extends Controller
         ])->setPaper('letter', 'landscape');
 
         return $pdf->download('reporte-vacaciones-'.$patrono->razon_social.'.pdf');
+    }
+
+    /** Listado de capital e intereses de prestaciones por trabajador. */
+    public function prestaciones(Request $request): View
+    {
+        $patrono = $this->patronoActual();
+        $filtros = $this->filtrosPrestaciones($request);
+        $porPagina = (int) min(max($request->integer('porPagina', 15), 5), 100);
+
+        $query = $this->consultaPrestaciones($patrono, $filtros);
+        $todos = (clone $query)->get();
+        $resumenTodos = $this->prestaciones->saldosConCierrePara($todos);
+
+        $empleados = $query->paginate($porPagina)->withQueryString();
+        $resumen = $this->prestaciones->saldosConCierrePara($empleados->getCollection());
+
+        $totales = $this->totalesPrestaciones($resumenTodos);
+
+        return view('reportes.prestaciones.index', compact(
+            'patrono', 'empleados', 'resumen', 'totales', 'filtros', 'porPagina'
+        ));
+    }
+
+    /** Exporta el reporte de capital e intereses a PDF. */
+    public function prestacionesPdf(Request $request)
+    {
+        $patrono = $this->patronoActual();
+        $filtros = $this->filtrosPrestaciones($request);
+
+        $empleados = $this->consultaPrestaciones($patrono, $filtros)->get();
+        $resumen = $this->prestaciones->saldosConCierrePara($empleados);
+        $totales = $this->totalesPrestaciones($resumen);
+
+        return Pdf::loadView('reportes.prestaciones.pdf', compact(
+            'patrono', 'empleados', 'resumen', 'totales', 'filtros'
+        ))->setPaper('letter', 'landscape')
+            ->download('reporte-prestaciones-'.(Str::slug($patrono->razon_social) ?: 'patrono').'.pdf');
+    }
+
+    /** @return array{buscar:string, estatus:?string} */
+    private function filtrosPrestaciones(Request $request): array
+    {
+        return [
+            'buscar' => trim((string) $request->get('buscar')),
+            'estatus' => in_array($request->get('estatus'), ['Activo', 'Inactivo', 'Suspendido'], true)
+                ? (string) $request->get('estatus')
+                : null,
+        ];
+    }
+
+    private function consultaPrestaciones(Patrono $patrono, array $filtros)
+    {
+        return $patrono->empleados()
+            ->when($filtros['buscar'] !== '', function ($query) use ($filtros) {
+                $buscar = $filtros['buscar'];
+                $query->where(function ($q) use ($buscar) {
+                    $q->where('nombres', 'like', "%{$buscar}%")
+                        ->orWhere('apellidos', 'like', "%{$buscar}%")
+                        ->orWhere('cedula', 'like', "%{$buscar}%");
+                });
+            })
+            ->when($filtros['estatus'] !== null, fn ($query) => $query->where('estatus', $filtros['estatus']))
+            ->orderBy('nombres')
+            ->orderBy('apellidos');
+    }
+
+    /** @return array<string, array{capital:float, intereses:float, saldo:float}> */
+    private function totalesPrestaciones(iterable $resumen): array
+    {
+        $totales = [];
+
+        foreach ($resumen as $fila) {
+            $moneda = $fila['moneda'] ?: 'USD';
+            $totales[$moneda] ??= ['capital' => 0.0, 'intereses' => 0.0, 'saldo' => 0.0];
+            $totales[$moneda]['capital'] += (float) $fila['capital'];
+            $totales[$moneda]['intereses'] += (float) $fila['intereses'];
+            $totales[$moneda]['saldo'] += (float) $fila['saldo'];
+        }
+
+        return $totales;
     }
 }

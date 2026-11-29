@@ -120,6 +120,8 @@ Route::middleware('auth')->group(function () {
     // Reportes (requieren contexto patrono)
     Route::prefix('reportes')->name('reportes.')->middleware(['contexto.patrono', 'nomina.gestionar'])->group(function () {
         Route::get('vacaciones', [ReportesController::class, 'vacaciones'])->name('vacaciones.index');
+        Route::get('prestaciones', [ReportesController::class, 'prestaciones'])->name('prestaciones.index');
+        Route::get('prestaciones/pdf', [ReportesController::class, 'prestacionesPdf'])->name('prestaciones.pdf');
         Route::get('vacaciones/pdf', [ReportesController::class, 'vacacionesPdf'])->name('vacaciones.pdf');
     });
 

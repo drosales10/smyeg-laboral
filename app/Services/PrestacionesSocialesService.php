@@ -1223,7 +1223,9 @@ class PrestacionesSocialesService
      * varios empleados. Evita dos consultas por trabajador en el listado.
      *
      * @param  Collection<int, Empleado>  $empleados
-     * @return array<int, array{saldo: float, cierre: Carbon|null}>
+     * @return array<int, array{saldo: float, capital: float, intereses: float,
+     *                           moneda: string, periodo: ?string, cierre: Carbon|null,
+     *                           es_proyeccion: bool}>
      */
     public function saldosConCierrePara(Collection $empleados): array
     {
@@ -1242,7 +1244,10 @@ class PrestacionesSocialesService
         $registros = PrestacionSocial::whereIn('empleado_id', $ids)
             ->orderBy('empleado_id')
             ->orderBy('periodo')
-            ->get(['empleado_id', 'periodo', 'saldo_final', 'fecha_cierre'])
+            ->get([
+                'empleado_id', 'periodo', 'saldo_final', 'capital_final',
+                'interes_pendiente_final', 'moneda', 'fecha_cierre', 'es_proyeccion',
+            ])
             ->groupBy('empleado_id');
 
         $resultado = [];
@@ -1260,9 +1265,18 @@ class PrestacionesSocialesService
 
             $ultimo = $filas->last();
 
+            $saldo = (float) ($ultimo?->saldo_final ?? 0);
+            $capital = (float) ($ultimo?->capital_final ?? $saldo);
+            $intereses = (float) ($ultimo?->interes_pendiente_final ?? max(0, $saldo - $capital));
+
             $resultado[$empleado->id] = [
-                'saldo' => (float) ($ultimo?->saldo_final ?? 0),
+                'saldo' => $saldo,
+                'capital' => $capital,
+                'intereses' => $intereses,
+                'moneda' => $ultimo?->moneda ?? (string) $empleado->moneda,
+                'periodo' => $ultimo?->periodo,
                 'cierre' => $ultimo?->fecha_cierre,
+                'es_proyeccion' => (bool) ($ultimo?->es_proyeccion ?? false),
             ];
         }
 

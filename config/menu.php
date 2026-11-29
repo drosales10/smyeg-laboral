@@ -100,10 +100,17 @@ return [
         'titulo' => 'Reportes',
         'opciones' => [
             [
+                'label' => 'Reporte de Prestaciones',
+                'icono' => 'prestaciones',
+                'ruta' => 'reportes.prestaciones.index',
+                'activo' => ['reportes.prestaciones'],
+                'desc' => 'Capital e intereses de prestaciones por trabajador',
+            ],
+            [
                 'label' => 'Reporte de Vacaciones',
                 'icono' => 'reportes',
                 'ruta' => 'reportes.vacaciones.index',
-                'activo' => ['reportes'],
+                'activo' => ['reportes.vacaciones'],
                 'desc' => 'Historial y estadísticas de vacaciones',
             ],
         ],
