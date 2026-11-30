@@ -4,6 +4,7 @@ namespace Tests\Feature\Calculos;
 
 use App\Models\CalculoLiquidacionLiteralC;
 use App\Models\TasaBcv;
+use App\Models\TasaInteresPrestaciones;
 use App\Models\User;
 use App\Services\CalculoLiquidacionLiteralCService;
 use Illuminate\Support\Facades\Schema;
@@ -33,6 +34,35 @@ class CalculoLiquidacionLiteralCTest extends TestCase
         $this->assertEqualsWithDelta(85, $conceptos->firstWhere('concepto', 'Vacaciones vencidas')['dias'], 0.01);
         $this->assertEqualsWithDelta(85, $conceptos->firstWhere('concepto', 'Bono vacacional vencido')['dias'], 0.01);
         $this->assertEqualsWithDelta(150, $conceptos->firstWhere('concepto', 'Utilidades vencidas')['dias'], 0.01);
+    }
+
+    public function test_suma_intereses_sobre_prestaciones_con_la_tasa_promedio_anual(): void
+    {
+        TasaInteresPrestaciones::create([
+            'periodo' => '2026-05',
+            'tasa_interes' => 52.43,
+            'fuente' => 'excel',
+        ]);
+
+        $resultado = $this->calcular([
+            'fecha_ingreso' => '2026-01-01',
+            'fecha_egreso' => '2026-12-31',
+        ]);
+
+        $conceptos = collect($resultado['asignaciones']);
+        $prestaciones = $conceptos->firstWhere('concepto', 'Prestaciones sociales (Art. 142.c)');
+        $intereses = $conceptos->firstWhere('concepto', 'Intereses sobre prestaciones');
+        $esperado = round((float) $prestaciones['importe'] * (52.43 / 100 / 12) * 12, 2);
+
+        $this->assertNotNull($intereses);
+        $this->assertEqualsWithDelta($esperado, (float) $intereses['importe'], 0.01);
+        $this->assertStringContainsString('52,43% anual', $intereses['base_legal']);
+        $this->assertStringContainsString('12,00 mes(es)', $intereses['base_legal']);
+        $this->assertEqualsWithDelta(
+            $resultado['total_asignaciones'],
+            array_sum(array_column($resultado['asignaciones'], 'importe')),
+            0.01
+        );
     }
 
     public function test_convierte_el_salario_segun_el_tipo(): void

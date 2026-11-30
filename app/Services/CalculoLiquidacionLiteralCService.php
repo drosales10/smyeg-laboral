@@ -23,6 +23,7 @@ class CalculoLiquidacionLiteralCService
 
     public function __construct(
         private TasasBcvService $tasas = new TasasBcvService,
+        private TasasInteresService $intereses = new TasasInteresService,
     ) {}
 
     /**
@@ -82,8 +83,32 @@ class CalculoLiquidacionLiteralCService
         $diasVacacionesVencidas = $this->diasVacacionesVencidas($aniosVacacionesVencidas);
         $diasUtilidadesVencidas = $aniosUtilidadesVencidas * $diasUtilidades;
 
+        $montoPrestaciones = round($diasC * $integral, 2);
+        $mesesEfectivos = $this->mesesEfectivosTrabajados($ingreso, $egreso);
+        $tasaInteresPromedio = $this->intereses->tasaEn($egreso);
+        $interesPrestaciones = 0.0;
+
+        if ($tasaInteresPromedio !== null && $tasaInteresPromedio > 0 && $montoPrestaciones > 0) {
+            // La tasa del BCV es anual y se lleva a mensual; luego se prorratea
+            // por el tiempo efectivo de servicio.
+            $interesPrestaciones = round(
+                $montoPrestaciones * ($tasaInteresPromedio / 100 / 12) * $mesesEfectivos,
+                2
+            );
+        }
+
         $asignaciones = [
-            $this->fila('Prestaciones sociales (Art. 142.c)', 'Art. 142 literal c LOTTT', $diasC, $integral, $diasC * $integral, 'integral'),
+            $this->fila('Prestaciones sociales (Art. 142.c)', 'Art. 142 literal c LOTTT', $diasC, $integral, $montoPrestaciones, 'integral'),
+            $this->fila(
+                'Intereses sobre prestaciones',
+                'Art. 143 LOTTT · tasa promedio BCV '
+                    .($tasaInteresPromedio !== null ? formato_monto($tasaInteresPromedio, 2).'% anual' : 'no disponible')
+                    .' · '.formato_monto($mesesEfectivos, 2).' mes(es) efectivo(s)',
+                null,
+                null,
+                $interesPrestaciones,
+                null
+            ),
             $this->fila('Vacaciones fraccionadas', 'Art. 196 LOTTT', $diasVacacionesFraccionadas, $normal, $diasVacacionesFraccionadas * $normal, 'normal'),
             $this->fila('Bono vacacional fraccionado', 'Art. 192 LOTTT', $diasVacacionesFraccionadas, $normal, $diasVacacionesFraccionadas * $normal, 'normal'),
             $this->fila('Utilidades fraccionadas', 'Art. 131 LOTTT', $diasUtilidadesFraccionadas, $normal, $diasUtilidadesFraccionadas * $normal, 'normal'),
@@ -212,6 +237,18 @@ class CalculoLiquidacionLiteralCService
         }
 
         return ['anios' => $anios, 'meses' => $meses];
+    }
+
+    /**
+     * Meses efectivos de servicio, incluyendo la fracción de mes en días.
+     */
+    private function mesesEfectivosTrabajados(Carbon $ingreso, Carbon $egreso): float
+    {
+        $meses = (int) $ingreso->diffInMonths($egreso);
+        $resto = $ingreso->copy()->addMonthsNoOverflow($meses);
+        $dias = $resto->diffInDays($egreso);
+
+        return round($meses + min(1, $dias / 30), 4);
     }
 
     /**
