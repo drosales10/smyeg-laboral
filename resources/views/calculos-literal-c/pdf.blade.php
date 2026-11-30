@@ -35,8 +35,8 @@
 		<tr><td class="bold">Cargo</td><td>{{ $calculo->cargo ?: '—' }}</td><td class="bold">Tipo de salario</td><td>{{ $calculo->labelTipoSalario() }}</td></tr>
 		<tr><td class="bold">Fecha de ingreso</td><td>{{ $calculo->fecha_ingreso->format('d/m/Y') }}</td><td class="bold">Fecha de egreso</td><td>{{ $calculo->fecha_egreso->format('d/m/Y') }}</td></tr>
 		<tr><td class="bold">Motivo de terminación</td><td colspan="3">{{ $calculo->labelMotivo() }}</td></tr>
-		<tr><td class="bold">Salario</td><td>{{ $calculo->labelMoneda() }} {{ formato_monto((float) $calculo->salario) }}</td><td class="bold">Salario diario normal</td><td>{{ $calculo->labelMoneda() }} {{ formato_monto((float) $calculo->salario_diario_normal) }}</td></tr>
-		<tr><td class="bold">Salario diario integral</td><td>{{ $calculo->labelMoneda() }} {{ formato_monto((float) $calculo->salario_diario_integral) }}</td><td class="bold">Días de utilidades</td><td>{{ $calculo->dias_utilidades }}</td></tr>
+		<tr><td class="bold">Salario diario normal</td><td>{{ $calculo->labelMoneda() }} {{ formato_monto((float) $calculo->salario_diario_normal) }}</td><td class="bold">Salario diario integral</td><td>{{ $calculo->labelMoneda() }} {{ formato_monto((float) $calculo->salario_diario_integral) }}</td></tr>
+		<tr><td class="bold">Días de utilidades</td><td colspan="3">{{ $calculo->dias_utilidades }}</td></tr>
 	</table>
 
 	<table>
