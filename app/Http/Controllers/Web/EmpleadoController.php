@@ -219,8 +219,9 @@ class EmpleadoController extends Controller
         $cambioSalarial = (float) $data['salario_base'] !== (float) $empleado->salario_base
             || $data['moneda'] !== $empleado->moneda;
         $salarioAnterior = (float) $empleado->salario_base;
+        $cambioIngreso = $empleado->fecha_ingreso?->toDateString() !== (string) $data['fecha_ingreso'];
 
-        DB::transaction(function () use ($empleado, $data, $cambioSalarial, $fechaVigencia, $salarioAnterior): void {
+        DB::transaction(function () use ($empleado, $data, $cambioSalarial, $cambioIngreso, $fechaVigencia, $salarioAnterior): void {
             // Si la ficha es anterior al historial, el sueldo que había antes
             // del cambio es el mejor punto de partida disponible.
             if ($cambioSalarial && $empleado->salario_inicial === null) {
@@ -229,17 +230,26 @@ class EmpleadoController extends Controller
 
             $empleado->update($data);
 
-            if (! $cambioSalarial) {
+            if ($cambioSalarial) {
+                $this->sueldos->registrarCambio(
+                    $empleado,
+                    $fechaVigencia,
+                    (float) $empleado->salario_base,
+                    (string) $empleado->moneda,
+                );
+            }
+
+            if ($cambioIngreso) {
+                // La nueva fecha puede dejar períodos anteriores inválidos;
+                // se elimina todo el historial y se reconstruye desde el ingreso.
+                $this->prestaciones->regenerar($empleado, null, true);
+
                 return;
             }
 
-            $this->sueldos->registrarCambio(
-                $empleado,
-                $fechaVigencia,
-                (float) $empleado->salario_base,
-                (string) $empleado->moneda,
-            );
-            $this->recalcularPrestaciones($empleado, Carbon::parse($fechaVigencia)->format('Y-m'));
+            if ($cambioSalarial) {
+                $this->recalcularPrestaciones($empleado, Carbon::parse($fechaVigencia)->format('Y-m'));
+            }
         });
 
         return redirect()->route('empleados.index')

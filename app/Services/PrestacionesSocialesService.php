@@ -880,7 +880,7 @@ class PrestacionesSocialesService
      * Regenera los periodos de un empleado desde un periodo (o todos) hacia
      * adelante hasta el mes actual.
      */
-    public function regenerar(Empleado $empleado, ?string $desdePeriodo = null): int
+    public function regenerar(Empleado $empleado, ?string $desdePeriodo = null, bool $desdeCero = false): int
     {
         $desde = $desdePeriodo
             ? periodo_a_fecha($desdePeriodo)
@@ -889,16 +889,20 @@ class PrestacionesSocialesService
         $desde->startOfMonth();
         $hasta = now();
 
-        return DB::transaction(function () use ($empleado, $desde, $hasta) {
+        return DB::transaction(function () use ($empleado, $desde, $hasta, $desdeCero) {
             // Una proyección deja de ser válida si se recalculan los datos
             // reales: se elimina y el usuario puede volver a proyectar.
             PrestacionSocial::where('empleado_id', $empleado->id)
                 ->where('es_proyeccion', true)
                 ->delete();
 
-            PrestacionSocial::where('empleado_id', $empleado->id)
-                ->where('periodo', '>=', $desde->format('Y-m'))
-                ->delete();
+            $periodosAEliminar = PrestacionSocial::where('empleado_id', $empleado->id);
+
+            if (! $desdeCero) {
+                $periodosAEliminar->where('periodo', '>=', $desde->format('Y-m'));
+            }
+
+            $periodosAEliminar->delete();
 
             $creados = 0;
             foreach ($this->periodosRequeridos($empleado, $hasta) as $periodo) {

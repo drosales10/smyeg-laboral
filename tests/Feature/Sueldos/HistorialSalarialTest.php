@@ -8,7 +8,9 @@ use App\Enums\RolUsuario;
 use App\Livewire\Entidades\CrearEmpleado;
 use App\Models\CambioSalario;
 use App\Models\Empleado;
+use App\Models\PrestacionSocial;
 use App\Models\Sueldo;
+use App\Services\PrestacionesSocialesService;
 use Livewire\Livewire;
 use Tests\Feature\Seguridad\CreaEscenarioSeguridad;
 use Tests\TestCase;
@@ -112,6 +114,31 @@ class HistorialSalarialTest extends TestCase
 
         $this->assertSame('2025-06-01', $cambio->fecha_cambio->toDateString());
         $this->assertEqualsWithDelta(600.0, (float) $cambio->monto, 0.01);
+    }
+
+    public function test_cambiar_la_fecha_de_ingreso_regenera_los_periodos_de_prestaciones(): void
+    {
+        $patrono = $this->crearPatrono('J-50000006-1', 'Patrono A');
+        $empleado = $this->crearEmpleado($patrono, 'V-50000006');
+        $usuario = $this->crearUsuario(RolUsuario::Administrador, [$patrono]);
+
+        app(PrestacionesSocialesService::class)->regenerar($empleado);
+        $this->assertTrue(PrestacionSocial::where('empleado_id', $empleado->id)
+            ->where('periodo', '<', '2025-02')->exists());
+
+        $datos = $this->datosEmpleado('V-50000006');
+        $datos['fecha_ingreso'] = '2026-01-01';
+        $datos['salario_base'] = '300,00';
+
+        $this->actingAs($usuario)
+            ->withSession(['patrono_id' => $patrono->id])
+            ->put(route('empleados.update', $empleado), $datos)
+            ->assertRedirect(route('empleados.index'));
+
+        $this->assertFalse(PrestacionSocial::where('empleado_id', $empleado->id)
+            ->where('periodo', '<', '2026-01')->exists());
+        $this->assertTrue(PrestacionSocial::where('empleado_id', $empleado->id)
+            ->where('periodo', '>=', '2026-01')->exists());
     }
 
     public function test_editar_la_ficha_sin_cambiar_el_salario_no_registra_cambios(): void
