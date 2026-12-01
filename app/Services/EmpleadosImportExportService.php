@@ -264,7 +264,7 @@ class EmpleadosImportExportService
         $lineas = [
             $titulo,
             '',
-            'Patrono: '.$patrono->razon_social.' ('.$patrono->rif.')',
+            'Patrono: '.$patrono->razon_social.($patrono->rif ? ' ('.$patrono->rif.')' : ''),
             '',
         ];
 

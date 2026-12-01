@@ -10,7 +10,7 @@
 	</div>
 
 	<!-- <p class="text-sm text-gray-600 mb-4">
-		Patrono: <span class="font-medium">{{ $patrono->razon_social }}</span> ({{ $patrono->rif }})
+		Patrono: <span class="font-medium">{{ $patrono->razon_social }}</span> @if ($patrono->rif) ({{ $patrono->rif }}) @endif
 		<a href="{{ route('entorno.seleccionar') }}" class="ml-1 text-xs text-blue-600 underline">Cambiar</a>
 	</p> -->
 

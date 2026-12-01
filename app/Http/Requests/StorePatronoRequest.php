@@ -18,13 +18,15 @@ class StorePatronoRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        //
+        $rif = trim((string) $this->input('rif'));
+
+        $this->merge(['rif' => $rif !== '' ? $rif : null]);
     }
 
     public function rules(): array
     {
         return [
-            'rif' => ['required', 'string', 'max:20', new RifVenezolanoRule, Rule::unique('patronos')->whereNull('deleted_at')],
+            'rif' => ['nullable', 'string', 'max:20', new RifVenezolanoRule, Rule::unique('patronos')->whereNull('deleted_at')],
             'razon_social' => ['required', 'string', 'max:255'],
             'nombre_comercial' => ['nullable', 'string', 'max:255'],
             'registro_mercantil' => ['nullable', 'string', 'max:255'],

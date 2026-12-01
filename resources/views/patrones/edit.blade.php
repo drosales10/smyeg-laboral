@@ -11,7 +11,7 @@
 			<legend class="text-sm font-semibold text-gray-700 px-1">Datos del Patrono</legend>
 			<div class="space-y-3 mt-2">
 				<div>
-					<label class="block text-xs font-medium text-gray-600 mb-0.5">R.I.F.</label>
+					<label class="block text-xs font-medium text-gray-600 mb-0.5">R.I.F. <span class="text-gray-400">(opcional)</span></label>
 					<input type="text" name="rif" value="{{ old('rif', $patrono->rif) }}" class="w-full border border-gray-300 px-2 py-1.5 text-sm">
 					@error('rif') <p class="text-xs text-red-500 mt-0.5">{{ $message }}</p> @enderror
 				</div>

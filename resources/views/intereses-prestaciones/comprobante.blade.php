@@ -30,7 +30,9 @@
 <body>
 	<div class="header">
 		<h1>{{ $pago->patrono->razon_social }}</h1>
-		<h2>RIF {{ $pago->patrono->rif }}</h2>
+		@if ($pago->patrono->rif)
+			<h2>RIF {{ $pago->patrono->rif }}</h2>
+		@endif
 		<p class="muted" style="margin:4px 0 0;">Comprobante de pago de intereses sobre prestaciones sociales</p>
 	</div>
 

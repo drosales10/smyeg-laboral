@@ -35,7 +35,9 @@
 
 	<div class="header">
 		<h1>{{ $movimiento->patrono->razon_social }}</h1>
-		<h2>RIF {{ $movimiento->patrono->rif }}</h2>
+		@if ($movimiento->patrono->rif)
+			<h2>RIF {{ $movimiento->patrono->rif }}</h2>
+		@endif
 		<p class="muted" style="margin:4px 0 0;">Comprobante de pago de {{ strtolower($movimiento->labelTipo()) }} de prestaciones sociales</p>
 	</div>
 

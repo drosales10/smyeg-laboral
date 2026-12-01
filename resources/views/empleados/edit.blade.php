@@ -64,7 +64,7 @@
 			<div class="bg-blue-50 border border-blue-200 px-3 py-2">
 				<label class="block text-xs font-medium text-blue-700 mb-0.5">Patrono</label>
 				<p class="text-sm font-semibold text-blue-800">
-					{{ $patrono->razon_social }} ({{ $patrono->rif }})
+					{{ $patrono->razon_social }}@if ($patrono->rif) ({{ $patrono->rif }})@endif
 					<button type="button" onclick="document.getElementById('modal-cambiar-patrono').showModal()" class="ml-2 text-xs font-medium text-blue-600 underline">Cambiar</button>
 				</p>
 			</div>
@@ -186,7 +186,7 @@
 					<option value="">Seleccione un patrono...</option>
 					@foreach ($patronos as $p)
 						<option value="{{ $p->id }}" {{ $p->id === $patrono->id ? 'selected' : '' }}>
-							{{ $p->razon_social }} ({{ $p->rif }})
+							{{ $p->razon_social }}@if ($p->rif) ({{ $p->rif }})@endif
 						</option>
 					@endforeach
 				</select>

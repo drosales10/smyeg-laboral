@@ -58,7 +58,7 @@
 						<input type="checkbox" name="patronos[]" value="{{ $patrono->id }}"
 							{{ in_array($patrono->id, $patronosSeleccionados, true) ? 'checked' : '' }}
 							class="border-gray-300">
-						<span>{{ $patrono->razon_social }} <span class="text-xs text-gray-400">({{ $patrono->rif }})</span></span>
+						<span>{{ $patrono->razon_social }}@if ($patrono->rif) <span class="text-xs text-gray-400">({{ $patrono->rif }})</span>@endif</span>
 					</label>
 				@endforeach
 			</div>

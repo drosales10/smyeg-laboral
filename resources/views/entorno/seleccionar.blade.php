@@ -27,7 +27,7 @@
 				<label class="block text-xs font-medium text-gray-600 mb-0.5">Patrono</label>
 				<select name="patrono_id" class="w-full border border-gray-300 px-2 py-1.5 text-sm bg-white" onchange="window.location='{{ route('entorno.seleccionar') }}?patrono='+this.value">
 					@foreach ($patronos as $p)
-						<option value="{{ $p->id }}" {{ $p->id === $patronoId ? 'selected' : '' }}>{{ $p->razon_social }} ({{ $p->rif }})</option>
+						<option value="{{ $p->id }}" {{ $p->id === $patronoId ? 'selected' : '' }}>{{ $p->razon_social }}@if ($p->rif) ({{ $p->rif }})@endif</option>
 					@endforeach
 				</select>
 				@error('patrono_id') <p class="text-xs text-red-500 mt-0.5">{{ $message }}</p> @enderror

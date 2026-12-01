@@ -361,9 +361,11 @@ class PrestacionesController extends Controller
         $sheet->setCellValue('A1', $patrono->razon_social);
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
 
-        $sheet->mergeCells('A2:T2');
-        $sheet->setCellValue('A2', 'RIF ('.$patrono->rif.')');
-        $sheet->getStyle('A2')->getFont()->setBold(true);
+        if ($patrono->rif) {
+            $sheet->mergeCells('A2:T2');
+            $sheet->setCellValue('A2', 'RIF ('.$patrono->rif.')');
+            $sheet->getStyle('A2')->getFont()->setBold(true);
+        }
 
         $sheet->mergeCells('A3:T3');
         $sheet->setCellValue('A3', 'Estado de Cuenta de Prestaciones Sociales — Arts. 142 y 143 LOTTT');

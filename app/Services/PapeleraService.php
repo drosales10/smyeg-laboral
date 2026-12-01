@@ -116,10 +116,12 @@ class PapeleraService
                 'relaciones' => [],
                 'busqueda' => ['razon_social', 'rif', 'nombre_comercial'],
                 'busqueda_relacion' => [],
-                'titulo' => static fn (Patrono $registro): string => "{$registro->razon_social} ({$registro->rif})",
+                'titulo' => static fn (Patrono $registro): string => $registro->rif
+                    ? "{$registro->razon_social} ({$registro->rif})"
+                    : $registro->razon_social,
                 'detalle' => static fn (Patrono $registro): ?string => $registro->estado,
                 'conflicto' => static function (Patrono $registro): ?string {
-                    if (Patrono::where('rif', $registro->rif)->exists()) {
+                    if ($registro->rif && Patrono::where('rif', $registro->rif)->exists()) {
                         return 'No se puede restaurar: ya existe un patrono activo con ese RIF.';
                     }
 

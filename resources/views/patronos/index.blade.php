@@ -58,7 +58,7 @@
 				<tbody class="divide-y divide-gray-100">
 					@foreach ($patronos as $p)
 						<tr class="hover:bg-gray-50">
-							<td class="px-4 py-2 text-xs font-mono">{{ $p->rif }}</td>
+							<td class="px-4 py-2 text-xs font-mono">{{ $p->rif ?: '—' }}</td>
 							<td class="px-4 py-2">{{ trim($p->razon_social) }}</td>
 							<td class="px-4 py-2 text-xs text-gray-500">{{ $p->nombre_comercial ?? '—' }}</td>
 							<td class="px-4 py-2 text-xs">

@@ -72,7 +72,7 @@ class CrearPatrono extends Component
 
         DB::transaction(function () {
             Patrono::create([
-                'rif' => $this->rif,
+                'rif' => filled($this->rif) ? $this->rif : null,
                 'razon_social' => $this->razon_social,
                 'nombre_comercial' => $this->nombre_comercial ?: null,
                 'registro_mercantil' => $this->registro_mercantil ?: null,
@@ -130,7 +130,7 @@ class CrearPatrono extends Component
     protected function rules(): array
     {
         return [
-            'rif' => ['required', 'string', 'max:20', new RifVenezolanoRule],
+            'rif' => ['nullable', 'string', 'max:20', new RifVenezolanoRule],
             'razon_social' => ['required', 'string', 'max:255'],
             'nombre_comercial' => ['nullable', 'string', 'max:255'],
             'registro_mercantil' => ['nullable', 'string', 'max:255'],
@@ -153,7 +153,6 @@ class CrearPatrono extends Component
     }
 
     protected $messages = [
-        'rif.required' => 'El RIF es obligatorio.',
         'rif.unique' => 'Ya existe un patrono con este RIF.',
         'razon_social.required' => 'La Razón Social es obligatoria.',
     ];

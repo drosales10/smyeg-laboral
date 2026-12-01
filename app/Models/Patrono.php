@@ -85,9 +85,11 @@ class Patrono extends Model
             ?? self::opcionesDepositoLiquidacion()[self::DEPOSITO_LIQUIDACION_COMPLETO];
     }
 
-    public function setRifAttribute(string $value): void
+    public function setRifAttribute(?string $value): void
     {
-        $this->attributes['rif'] = RifVenezolanoRule::formatear($value);
+        $this->attributes['rif'] = filled($value)
+            ? RifVenezolanoRule::formatear((string) $value)
+            : null;
     }
 
     public function empleados(): HasMany

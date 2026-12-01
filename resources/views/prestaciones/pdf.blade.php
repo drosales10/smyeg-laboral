@@ -33,7 +33,9 @@
 <body>
 	<div class="header">
 		<h1 class="h1">{{ $patrono->razon_social }}</h1>
-		<h2 class="h2">RIF {{ $patrono->rif }}</h2>
+		@if ($patrono->rif)
+			<h2 class="h2">RIF {{ $patrono->rif }}</h2>
+		@endif
 		<p class="sub">Estado de Cuenta de Prestaciones Sociales — Art. 142 y 143 LOTTT</p>
 	</div>
 
