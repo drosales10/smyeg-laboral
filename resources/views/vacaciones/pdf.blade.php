@@ -47,8 +47,7 @@
 			<td class="bold">Fecha de Reintegro</td><td>{{ $vacacion->fecha_reintegro?->format('d/m/Y') ?? '—' }}</td></tr>
 		<tr><td class="bold">Periodo disfrute</td><td>{{ $vacacion->fecha_inicio_real?->format('d/m/Y') ?? '—' }} — {{ $vacacion->fecha_fin_real?->format('d/m/Y') ?? '—' }}</td>
 			<td class="bold">Moneda</td><td>{{ $vacacion->moneda }}</td></tr>
-		<tr><td class="bold">Salario diario</td><td>{{ $vacacion->moneda === 'USD' ? 'USD' : 'Bs.' }} {{ formato_monto((float) $vacacion->salario_normal / 30) }}</td>
-			<td class="bold">Sueldo Mensual</td><td>{{ $vacacion->moneda === 'USD' ? 'USD' : 'Bs.' }} {{ formato_monto((float) $vacacion->salario_normal) }}</td></tr>
+		<tr><td class="bold">Salario diario</td><td colspan="3">{{ $vacacion->moneda === 'USD' ? 'USD' : 'Bs.' }} {{ formato_monto((float) $vacacion->salario_normal / 30) }}</td></tr>
 	</table>
 
 	<table>
