@@ -26,7 +26,7 @@
 							class="w-full border border-gray-300 bg-white px-2 py-1.5 text-sm">
 							@foreach ($opcionesVacaciones as $opcion)
 								<option value="{{ $opcion['anio'] }}">
-									Vacación {{ $opcion['anio'] }} — vence {{ \Carbon\Carbon::parse($opcion['aniversario'])->format('d/m/Y') }}
+									Vacación {{ $opcion['anio'] }} — período hasta {{ \Carbon\Carbon::parse($opcion['aniversario'])->format('d/m/Y') }}
 								</option>
 							@endforeach
 						</select>

@@ -73,6 +73,7 @@ class CrearVacacionTest extends TestCase
             ->test(CrearVacacion::class)
             ->set('empleado_id', $empleado->id)
             ->assertSet('nro_vacacion', 1)
+            ->assertCount('opcionesVacaciones', 2)
             ->set('nro_vacacion', 2)
             ->assertSet('preview.anio_servicio', 2)
             ->assertSet('preview.periodo_desde', '2025-01-15')

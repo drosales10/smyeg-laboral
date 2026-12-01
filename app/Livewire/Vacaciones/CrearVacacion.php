@@ -231,27 +231,46 @@ class CrearVacacion extends Component
     {
         if ($this->opcionesVacaciones !== []) {
             if ($this->nro_vacacion < 1) {
-                $this->nro_vacacion = (int) $this->opcionesVacaciones[0]['anio'];
+                $this->asignarNumeroVacacionPredeterminado($empleado, $service);
             }
 
             return;
         }
 
-        $this->opcionesVacaciones = $service->aniversariosPendientes($empleado);
+        // Incluye todos los períodos cuyo aniversario ya se cumplió hasta hoy,
+        // aunque ya exista una vacación registrada para ese número.
+        $aniosCompletados = (int) $service->aniosServicio($empleado);
+        $this->opcionesVacaciones = [];
 
-        // Si ya están registrados todos los aniversarios, conserva la
-        // posibilidad de preparar el siguiente período.
-        if ($this->opcionesVacaciones === []) {
-            $siguiente = (int) $service->aniosServicio($empleado) + 1;
-            $this->opcionesVacaciones = [[
-                'anio' => $siguiente,
-                'aniversario' => $empleado->fecha_ingreso->copy()->addYears($siguiente)->toDateString(),
-            ]];
+        for ($numero = 1; $numero <= $aniosCompletados; $numero++) {
+            $periodo = $service->periodoDeNumero($empleado, $numero);
+            $this->opcionesVacaciones[] = [
+                'anio' => $numero,
+                'aniversario' => $periodo['periodo_hasta']->toDateString(),
+            ];
         }
 
+        $this->asignarNumeroVacacionPredeterminado($empleado, $service);
+    }
+
+    private function asignarNumeroVacacionPredeterminado(Empleado $empleado, VacacionesService $service): void
+    {
         $numeros = array_column($this->opcionesVacaciones, 'anio');
-        if (! in_array($this->nro_vacacion, $numeros, true)) {
-            $this->nro_vacacion = (int) $this->opcionesVacaciones[0]['anio'];
+
+        if ($numeros === []) {
+            $this->nro_vacacion = 0;
+
+            return;
+        }
+
+        // Si hay períodos pendientes, abre el más antiguo. Si todos están
+        // registrados, deja el más reciente para que el usuario pueda revisarlo.
+        $pendientes = array_column($service->aniversariosPendientes($empleado), 'anio');
+        $disponibles = array_values(array_intersect($numeros, $pendientes));
+        $this->nro_vacacion = (int) ($disponibles[0] ?? end($numeros));
+
+        if ($this->nro_vacacion < 1) {
+            $this->nro_vacacion = (int) $numeros[0];
         }
     }
 
