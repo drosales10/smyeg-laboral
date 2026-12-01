@@ -95,6 +95,12 @@ class CrearVacacion extends Component
 
         $this->prepararOpcionesVacaciones($empleado, $service);
 
+        if ($this->opcionesVacaciones === []) {
+            $this->error = 'Todos los períodos de vacaciones vencidos ya tienen un cálculo registrado.';
+
+            return;
+        }
+
         if ($this->nro_vacacion < 1) {
             $this->error = 'Seleccione el número de vacación a crear.';
 
@@ -237,12 +243,23 @@ class CrearVacacion extends Component
             return;
         }
 
-        // Incluye todos los períodos cuyo aniversario ya se cumplió hasta hoy,
-        // aunque ya exista una vacación registrada para ese número.
+        // Incluye solo los períodos vencidos que aún no tengan un cálculo
+        // activo registrado para este trabajador.
         $aniosCompletados = (int) $service->aniosServicio($empleado);
+        $registrados = Vacacion::where('empleado_id', $empleado->id)
+            ->whereIn('estatus_vacacion', ['pendiente', 'pagada', 'disfrutada'])
+            ->whereIn('estatus_calculo', ['por_aprobar', 'aprobada'])
+            ->pluck('nro_vacacion')
+            ->map(fn ($numero) => (int) $numero)
+            ->all();
+
         $this->opcionesVacaciones = [];
 
         for ($numero = 1; $numero <= $aniosCompletados; $numero++) {
+            if (in_array($numero, $registrados, true)) {
+                continue;
+            }
+
             $periodo = $service->periodoDeNumero($empleado, $numero);
             $this->opcionesVacaciones[] = [
                 'anio' => $numero,
@@ -263,15 +280,7 @@ class CrearVacacion extends Component
             return;
         }
 
-        // Si hay períodos pendientes, abre el más antiguo. Si todos están
-        // registrados, deja el más reciente para que el usuario pueda revisarlo.
-        $pendientes = array_column($service->aniversariosPendientes($empleado), 'anio');
-        $disponibles = array_values(array_intersect($numeros, $pendientes));
-        $this->nro_vacacion = (int) ($disponibles[0] ?? end($numeros));
-
-        if ($this->nro_vacacion < 1) {
-            $this->nro_vacacion = (int) $numeros[0];
-        }
+        $this->nro_vacacion = (int) $numeros[0];
     }
 
     /**

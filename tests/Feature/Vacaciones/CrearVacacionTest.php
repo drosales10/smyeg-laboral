@@ -8,6 +8,7 @@ use App\Livewire\Vacaciones\CrearVacacion;
 use App\Models\Empleado;
 use App\Models\Patrono;
 use App\Models\User;
+use App\Models\Vacacion;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -78,5 +79,50 @@ class CrearVacacionTest extends TestCase
             ->assertSet('preview.anio_servicio', 2)
             ->assertSet('preview.periodo_desde', '2025-01-15')
             ->assertSet('preview.periodo_hasta', '2026-01-15');
+    }
+
+    public function test_omite_del_combo_los_periodos_ya_calculados(): void
+    {
+        $patrono = Patrono::create([
+            'rif' => 'J-91919193-1',
+            'razon_social' => 'Patrono vacaciones registradas',
+            'estado' => 'Activo',
+        ]);
+        $usuario = User::factory()->administrador()->create();
+        $empleado = Empleado::create([
+            'patrono_id' => $patrono->id,
+            'nombres' => 'Trabajador',
+            'apellidos' => 'Con vacación',
+            'cedula' => 'V-91919193',
+            'fecha_ingreso' => '2024-01-15',
+            'tipo_contrato' => 'Indeterminado',
+            'tipo_salario' => 'Fijo',
+            'salario_inicial' => 300,
+            'moneda' => 'USD',
+            'estatus' => 'Activo',
+        ]);
+
+        Vacacion::create([
+            'patrono_id' => $patrono->id,
+            'empleado_id' => $empleado->id,
+            'fecha_calculo' => '2025-01-15',
+            'fecha_inicio' => '2025-01-15',
+            'nro_vacacion' => 1,
+            'periodo_desde' => '2024-01-15',
+            'periodo_hasta' => '2025-01-15',
+            'salario_normal' => 300,
+            'moneda' => 'USD',
+            'estatus_calculo' => 'por_aprobar',
+            'estatus_vacacion' => 'pendiente',
+        ]);
+
+        $this->withSession(['patrono_id' => $patrono->id]);
+
+        Livewire::actingAs($usuario)
+            ->test(CrearVacacion::class)
+            ->set('empleado_id', $empleado->id)
+            ->assertCount('opcionesVacaciones', 1)
+            ->assertSet('nro_vacacion', 2)
+            ->assertSet('preview.anio_servicio', 2);
     }
 }
