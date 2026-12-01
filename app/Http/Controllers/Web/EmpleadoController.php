@@ -88,9 +88,11 @@ class EmpleadoController extends Controller
     /** Descarga una plantilla .ods con los encabezados e instrucciones de importación. */
     public function plantilla(): StreamedResponse
     {
-        $spreadsheet = $this->importExport->plantilla($this->patronoActual());
+        $patrono = $this->patronoActual();
+        $spreadsheet = $this->importExport->plantilla($patrono);
+        $archivo = 'plantilla-empleados-'.(Str::slug($patrono->razon_social) ?: 'patrono').'.ods';
 
-        return $this->descargarOds($spreadsheet, 'plantilla-empleados.ods');
+        return $this->descargarOds($spreadsheet, $archivo);
     }
 
     /** Importa empleados desde un archivo .ods, creando los nuevos y actualizando los ya registrados por cédula. */

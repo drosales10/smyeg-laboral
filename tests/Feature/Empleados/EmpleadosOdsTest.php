@@ -71,7 +71,8 @@ class EmpleadosOdsTest extends TestCase
         $respuesta = $this->actingAs(User::factory()->create())
             ->withSession(['patrono_id' => $patrono->id])
             ->get(route('empleados.plantilla'))
-            ->assertOk();
+            ->assertOk()
+            ->assertDownload('plantilla-empleados-patrono-de-prueba.ods');
 
         $libro = $this->cargarOds($respuesta->streamedContent());
         $empleados = $libro->getSheetByName('Empleados');
