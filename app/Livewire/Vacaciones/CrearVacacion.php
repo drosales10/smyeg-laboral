@@ -24,7 +24,7 @@ class CrearVacacion extends Component
 
     public int $nro_vacacion = 0;
 
-    /** @var array<int, array{anio:int, aniversario:string}> */
+    /** @var array<int, array{anio:int, aniversario:string, adelanto:bool}> */
     public array $opcionesVacaciones = [];
 
     public ?array $preview = null;
@@ -264,6 +264,18 @@ class CrearVacacion extends Component
             $this->opcionesVacaciones[] = [
                 'anio' => $numero,
                 'aniversario' => $periodo['periodo_hasta']->toDateString(),
+                'adelanto' => false,
+            ];
+        }
+
+        // Período adicional para adelantar la vacación que está por vencer.
+        $siguiente = $aniosCompletados + 1;
+        if (! in_array($siguiente, $registrados, true)) {
+            $periodo = $service->periodoDeNumero($empleado, $siguiente);
+            $this->opcionesVacaciones[] = [
+                'anio' => $siguiente,
+                'aniversario' => $periodo['periodo_hasta']->toDateString(),
+                'adelanto' => true,
             ];
         }
 

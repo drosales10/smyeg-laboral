@@ -74,11 +74,16 @@ class CrearVacacionTest extends TestCase
             ->test(CrearVacacion::class)
             ->set('empleado_id', $empleado->id)
             ->assertSet('nro_vacacion', 1)
-            ->assertCount('opcionesVacaciones', 2)
+            ->assertCount('opcionesVacaciones', 3)
+            ->assertSet('opcionesVacaciones.2.anio', 3)
+            ->assertSet('opcionesVacaciones.2.adelanto', true)
             ->set('nro_vacacion', 2)
             ->assertSet('preview.anio_servicio', 2)
             ->assertSet('preview.periodo_desde', '2025-01-15')
-            ->assertSet('preview.periodo_hasta', '2026-01-15');
+            ->assertSet('preview.periodo_hasta', '2026-01-15')
+            ->set('nro_vacacion', 3)
+            ->assertSet('preview.anio_servicio', 3)
+            ->assertSet('preview.periodo_hasta', '2027-01-15');
     }
 
     public function test_omite_del_combo_los_periodos_ya_calculados(): void
@@ -121,8 +126,10 @@ class CrearVacacionTest extends TestCase
         Livewire::actingAs($usuario)
             ->test(CrearVacacion::class)
             ->set('empleado_id', $empleado->id)
-            ->assertCount('opcionesVacaciones', 1)
+            ->assertCount('opcionesVacaciones', 2)
             ->assertSet('nro_vacacion', 2)
+            ->assertSet('opcionesVacaciones.1.anio', 3)
+            ->assertSet('opcionesVacaciones.1.adelanto', true)
             ->assertSet('preview.anio_servicio', 2);
     }
 }
