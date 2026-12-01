@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Servicio para cálculos de vacaciones y bono vacacional (LOTTT).
@@ -212,19 +213,50 @@ class VacacionesService
     }
 
     /**
+     * Período trabajado correspondiente al número de vacación indicado.
+     *
+     * @return array{anio_servicio:int, periodo_desde:Carbon, periodo_hasta:Carbon, aniversario:Carbon}
+     */
+    public function periodoDeNumero(Empleado $empleado, int $nroVacacion): array
+    {
+        if ($nroVacacion < 1) {
+            throw ValidationException::withMessages([
+                'nro_vacacion' => 'El número de vacación debe ser mayor que cero.',
+            ]);
+        }
+
+        $ingreso = Carbon::instance($empleado->fecha_ingreso);
+        $periodoHasta = $ingreso->copy()->addYears($nroVacacion);
+        $periodoDesde = $periodoHasta->copy()->subYear();
+
+        return [
+            'anio_servicio' => $nroVacacion,
+            'periodo_desde' => $periodoDesde,
+            'periodo_hasta' => $periodoHasta,
+            'aniversario' => $periodoHasta->copy(),
+        ];
+    }
+
+    /**
      * Cálculo integral del periodo de disfrute.
      *
-     * Usa automáticamente el periodo pendiente más antiguo (más antiguo sin
-     * disfrute/pago). Ignora $anioDeServicio: se deriva del próximo aniversario
-     * pendiente para garantizar coherencia entre días y periodo trabajado.
+     * Si se indica un número de vacación, usa el período de ese número; de lo
+     * contrario usa el período pendiente más antiguo (sin disfrute/pago).
      *
-     * @param  int  $anioDeServicio  Años de servicio (ignorado; se usa el pendiente).
+     * @param  int  $anioDeServicio  Años de servicio (se conserva por compatibilidad).
      * @param  string|null  $fechaInicioUser  Fecha inicio propuesta por el usuario (Y-m-d).
+     * @param  int|null  $nroVacacion  Número de vacación a calcular (1, 2, 3...).
      */
-    public function calcular(Empleado $empleado, int $anioDeServicio, ?string $fechaInicioUser = null): array
-    {
+    public function calcular(
+        Empleado $empleado,
+        int $anioDeServicio,
+        ?string $fechaInicioUser = null,
+        ?int $nroVacacion = null,
+    ): array {
         $hasta = now();
-        $pendiente = $this->proximoVacacionesPendiente($empleado, $hasta);
+        $pendiente = $nroVacacion !== null
+            ? $this->periodoDeNumero($empleado, $nroVacacion)
+            : $this->proximoVacacionesPendiente($empleado, $hasta);
 
         $anioServicioReal = (int) $pendiente['anio_servicio'];
         $dias = $this->diasPorAnios($anioServicioReal);

@@ -19,11 +19,25 @@
 					</select>
 					@error('empleado_id') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
 				</div>
+				@if ($opcionesVacaciones)
+					<div>
+						<label class="block text-xs font-medium text-gray-600 mb-1">Número de vacación</label>
+						<select wire:model.live="nro_vacacion"
+							class="w-full border border-gray-300 bg-white px-2 py-1.5 text-sm">
+							@foreach ($opcionesVacaciones as $opcion)
+								<option value="{{ $opcion['anio'] }}">
+									Vacación {{ $opcion['anio'] }} — vence {{ \Carbon\Carbon::parse($opcion['aniversario'])->format('d/m/Y') }}
+								</option>
+							@endforeach
+						</select>
+						<p class="text-xs text-gray-400 mt-1">Selecciona el período que deseas crear.</p>
+					</div>
+				@endif
 				<div>
 					<label class="block text-xs font-medium text-gray-600 mb-1">Fecha inicio (disfrute)</label>
 					<input type="date" wire:model.live="fecha_inicio"
 						class="w-full border border-gray-300 px-2 py-1.5 text-sm">
-					<p class="text-xs text-gray-400 mt-1">Sugerida automáticamente: fin del período trabajado (día en que nace el derecho a disfrutar). Puedes cambiarla.</p>
+					<p class="text-xs text-gray-400 mt-1">Sugerida automáticamente: fin del período trabajado seleccionado. Puedes cambiarla.</p>
 				</div>
 			</div>
 		</fieldset>

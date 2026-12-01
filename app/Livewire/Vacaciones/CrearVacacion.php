@@ -22,6 +22,11 @@ class CrearVacacion extends Component
 
     public string $fecha_inicio = '';
 
+    public int $nro_vacacion = 0;
+
+    /** @var array<int, array{anio:int, aniversario:string}> */
+    public array $opcionesVacaciones = [];
+
     public ?array $preview = null;
 
     public ?string $error = null;
@@ -38,10 +43,18 @@ class CrearVacacion extends Component
         $this->preview = null;
         $this->error = null;
         $this->fecha_inicio = '';
+        $this->nro_vacacion = 0;
+        $this->opcionesVacaciones = [];
 
         if ($this->empleado_id) {
             $this->calcular();
         }
+    }
+
+    public function updatedNroVacacion(): void
+    {
+        $this->fecha_inicio = '';
+        $this->calcular();
     }
 
     public function updatedFechaInicio(): void
@@ -80,10 +93,18 @@ class CrearVacacion extends Component
             return;
         }
 
-        // Fecha inicio sugerida: fin del periodo trabajado (día en que nace
-        // el derecho a disfrutar las vacaciones).
-        $pendiente = $service->proximoVacacionesPendiente($empleado);
-        $sugerida = $pendiente['periodo_hasta']->format('Y-m-d');
+        $this->prepararOpcionesVacaciones($empleado, $service);
+
+        if ($this->nro_vacacion < 1) {
+            $this->error = 'Seleccione el número de vacación a crear.';
+
+            return;
+        }
+
+        // Fecha inicio sugerida: fin del periodo trabajado del número elegido
+        // (día en que nace el derecho a disfrutar esas vacaciones).
+        $periodo = $service->periodoDeNumero($empleado, $this->nro_vacacion);
+        $sugerida = $periodo['periodo_hasta']->format('Y-m-d');
 
         if (! $this->fecha_inicio) {
             $this->fecha_inicio = $sugerida;
@@ -93,7 +114,12 @@ class CrearVacacion extends Component
             return;
         }
 
-        $this->preview = $service->calcular($empleado, (int) $service->aniosServicio($empleado), $this->fecha_inicio ?: $sugerida);
+        $this->preview = $service->calcular(
+            $empleado,
+            (int) $service->aniosServicio($empleado),
+            $this->fecha_inicio ?: $sugerida,
+            $this->nro_vacacion
+        );
     }
 
     public function guardar(): void
@@ -128,7 +154,8 @@ class CrearVacacion extends Component
         $carga = $this->preview ?? $service->calcular(
             $empleado,
             (int) $service->aniosServicio($empleado),
-            $this->fecha_inicio ?: null
+            $this->fecha_inicio ?: null,
+            $this->nro_vacacion ?: null
         );
 
         $yaExiste = Vacacion::where('patrono_id', $empleado->patrono_id)
@@ -188,7 +215,7 @@ class CrearVacacion extends Component
                 ]);
             });
 
-            $this->reset(['empleado_id', 'fecha_inicio', 'preview']);
+            $this->reset(['empleado_id', 'fecha_inicio', 'nro_vacacion', 'opcionesVacaciones', 'preview']);
             $this->dispatch('vacacion-creada');
             $this->redirect(route('vacaciones.index'));
         } catch (QueryException $e) {
@@ -198,6 +225,34 @@ class CrearVacacion extends Component
         }
 
         $this->guardando = false;
+    }
+
+    private function prepararOpcionesVacaciones(Empleado $empleado, VacacionesService $service): void
+    {
+        if ($this->opcionesVacaciones !== []) {
+            if ($this->nro_vacacion < 1) {
+                $this->nro_vacacion = (int) $this->opcionesVacaciones[0]['anio'];
+            }
+
+            return;
+        }
+
+        $this->opcionesVacaciones = $service->aniversariosPendientes($empleado);
+
+        // Si ya están registrados todos los aniversarios, conserva la
+        // posibilidad de preparar el siguiente período.
+        if ($this->opcionesVacaciones === []) {
+            $siguiente = (int) $service->aniosServicio($empleado) + 1;
+            $this->opcionesVacaciones = [[
+                'anio' => $siguiente,
+                'aniversario' => $empleado->fecha_ingreso->copy()->addYears($siguiente)->toDateString(),
+            ]];
+        }
+
+        $numeros = array_column($this->opcionesVacaciones, 'anio');
+        if (! in_array($this->nro_vacacion, $numeros, true)) {
+            $this->nro_vacacion = (int) $this->opcionesVacaciones[0]['anio'];
+        }
     }
 
     /**

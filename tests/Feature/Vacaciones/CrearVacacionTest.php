@@ -45,4 +45,37 @@ class CrearVacacionTest extends TestCase
             ->set('empleado_id', $empleado->id)
             ->assertHasNoErrors();
     }
+
+    public function test_permite_elegir_el_numero_de_vacacion_y_calcula_su_periodo(): void
+    {
+        $patrono = Patrono::create([
+            'rif' => 'J-91919192-1',
+            'razon_social' => 'Patrono vacaciones número',
+            'estado' => 'Activo',
+        ]);
+        $usuario = User::factory()->administrador()->create();
+        $empleado = Empleado::create([
+            'patrono_id' => $patrono->id,
+            'nombres' => 'Trabajador',
+            'apellidos' => 'Dos vacaciones',
+            'cedula' => 'V-91919192',
+            'fecha_ingreso' => '2024-01-15',
+            'tipo_contrato' => 'Indeterminado',
+            'tipo_salario' => 'Fijo',
+            'salario_inicial' => 300,
+            'moneda' => 'USD',
+            'estatus' => 'Activo',
+        ]);
+
+        $this->withSession(['patrono_id' => $patrono->id]);
+
+        Livewire::actingAs($usuario)
+            ->test(CrearVacacion::class)
+            ->set('empleado_id', $empleado->id)
+            ->assertSet('nro_vacacion', 1)
+            ->set('nro_vacacion', 2)
+            ->assertSet('preview.anio_servicio', 2)
+            ->assertSet('preview.periodo_desde', '2025-01-15')
+            ->assertSet('preview.periodo_hasta', '2026-01-15');
+    }
 }
