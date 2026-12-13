@@ -172,10 +172,6 @@ chmod -R 775 storage bootstrap/cache
 
 Proyecto privado - Todos los derechos reservados.
 
-## 👨‍💻 Autor
-
-**Edwards** - [@edwards1978](https://github.com/edwards1978)
-
 ---
 
 *Sistema diseñado para cumplir con la legislación laboral venezolana (LOTTT, LOPCYMAT, normas BCV)*

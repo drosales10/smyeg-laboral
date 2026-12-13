@@ -36,11 +36,11 @@ $environment = [
     'DB_CONNECTION' => getenv('DB_CONNECTION') ?: 'mysql',
     'DB_DATABASE' => 'scl_test',
     'DB_PREFIX' => '',
-    'APP_CONFIG_CACHE' => $testCachePath.'/config.php',
-    'APP_ROUTES_CACHE' => $testCachePath.'/routes-v7.php',
-    'APP_EVENTS_CACHE' => $testCachePath.'/events.php',
-    'APP_SERVICES_CACHE' => $testCachePath.'/services.php',
-    'APP_PACKAGES_CACHE' => $testCachePath.'/packages.php',
+    'APP_CONFIG_CACHE' => 'storage/framework/testing/config.php',
+    'APP_ROUTES_CACHE' => 'storage/framework/testing/routes-v7.php',
+    'APP_EVENTS_CACHE' => 'storage/framework/testing/events.php',
+    'APP_SERVICES_CACHE' => 'storage/framework/testing/services.php',
+    'APP_PACKAGES_CACHE' => 'storage/framework/testing/packages.php',
 ];
 
 foreach ($environment as $key => $value) {

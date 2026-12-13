@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Enums\RolUsuario;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -19,10 +20,15 @@ class DefaultAdminSeeder extends Seeder
             ['email' => 'admin@scl.local'],
             [
                 'name' => 'Administrador',
+                'rol' => RolUsuario::Administrador,
                 'password' => Hash::make($password),
                 'email_verified_at' => now(),
             ]
         );
+
+        if (! $user->wasRecentlyCreated && $user->rol !== RolUsuario::Administrador) {
+            $user->update(['rol' => RolUsuario::Administrador]);
+        }
 
         if ($user->wasRecentlyCreated && $this->command) {
             $this->command->warn('Administrador creado: admin@scl.local');
