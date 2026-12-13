@@ -1,6 +1,6 @@
-# SCL - Sistema de Cálculos Laborales
+# SMYEG-LABORAL - Sistema de Cálculos Laborales
 
-Sistema web desarrollado en **Laravel 12** para la gestión y cálculo de prestaciones sociales, vacaciones, liquidaciones y sueldos según la legislación laboral venezolana (LOTTT).
+Sistema web desarrollado para la gestión y cálculo de prestaciones sociales, vacaciones, liquidaciones y sueldos según la legislación laboral venezolana (LOTTT).
 
 ## 🚀 Características Principales
 
@@ -34,7 +34,7 @@ Sistema web desarrollado en **Laravel 12** para la gestión y cálculo de presta
   con filtro por período y totales del período o acumulados.
 
 ### Tecnologías
-- **Backend**: Laravel 12, PHP 8.2+
+- **Backend**: Laravel 12, PHP 8.3+
 - **Frontend**: Blade, Tailwind CSS, Alpine.js, Livewire 4
 - **Base de Datos**: MySQL/MariaDB
 - **Autenticación**: Laravel Breeze
@@ -42,7 +42,7 @@ Sistema web desarrollado en **Laravel 12** para la gestión y cálculo de presta
 
 ## 📋 Requisitos
 
-- PHP >= 8.2
+- PHP >= 8.3
 - Composer
 - Node.js >= 18 & NPM
 - MySQL/MariaDB 8.0+
@@ -52,8 +52,8 @@ Sistema web desarrollado en **Laravel 12** para la gestión y cálculo de presta
 
 ```bash
 # Clonar repositorio
-git clone https://github.com/edwards1978/scl.git
-cd scl
+git clone https://github.com/drosales10/smyeg-laboral
+cd smyeg-laboral
 
 # Instalar dependencias PHP
 composer install
